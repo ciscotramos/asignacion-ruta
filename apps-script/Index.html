@@ -260,7 +260,7 @@ body:has(.dbar) #irBtn{display:none!important}
 #modal{position:fixed;inset:0;background:rgba(20,30,40,.5);display:none;align-items:flex-start;justify-content:center;padding:30px 12px;overflow:auto;z-index:50}
 #modal .box{background:#fff;border-radius:14px;padding:20px;width:100%;max-width:520px}
 #irBtn{position:fixed;right:16px;bottom:18px;width:46px;height:46px;border-radius:50%;background:var(--az);color:#fff;border:2px solid var(--tl);display:none;align-items:center;justify-content:center;cursor:pointer;z-index:40;box-shadow:0 4px 14px rgba(0,0,0,.25);transition:opacity .2s}
-#irBtn.on{display:flex}#irBtn:focus-visible{outline:2px solid var(--tl);outline-offset:2px}
+#irBtn{opacity:0;transform:translateY(8px) scale(.9);transition:opacity .2s,transform .2s}#irBtn.on{display:flex}#irBtn.vis{opacity:1;transform:none}#irBtn:focus-visible{outline:2px solid var(--tl);outline-offset:2px}
 #toast{position:fixed;left:50%;top:12px;width:max-content;transform:translate(-50%,-8px);opacity:0;transition:opacity .2s,transform .2s;display:none;align-items:center;gap:8px;z-index:60;max-width:min(92vw,460px);box-sizing:border-box;padding:9px 16px 9px 12px;border-radius:22px;font-size:14px;font-weight:600;line-height:1.35;border:1px solid;box-shadow:0 4px 14px rgba(28,42,51,.08);pointer-events:none}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #toast svg{flex:none}
@@ -1429,24 +1429,29 @@ arrancar();
   b.id = 'irBtn'; b.type = 'button';
   var ABAJO = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l5 5 5-5M7 13l5 5 5-5"/></svg>';
   var ARRIBA = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11l5-5 5 5M7 17l5-5 5 5"/></svg>';
-  var subir = false;
+  // Aparece solo mientras te desplazas (no al inicio ni al final de la página), como en otras apps:
+  // bajando ofrece "ir al final", subiendo ofrece "volver arriba". Se oculta solo a los 2 s sin moverte.
+  var subir = false, ultY = window.scrollY, tOcultar = null;
   function alto(){ return Math.max(document.documentElement.scrollHeight, document.body.scrollHeight); }
-  function ver(){
-    var largo = alto() > window.innerHeight + 80;
+  function ocultar(){ b.classList.remove('vis'); clearTimeout(b._t); b._t = setTimeout(function(){ if (!b.classList.contains('vis')) b.classList.remove('on'); }, 220); }
+  function alDesplazar(){
+    var y = window.scrollY, dy = y - ultY; ultY = y;
+    if (Math.abs(dy) < 4) return;
     var tapado = (document.getElementById('modal') && document.getElementById('modal').style.display === 'flex') || document.querySelector('#drw.on');
-    b.classList.toggle('on', !!(largo && !tapado));
-    var s = window.scrollY > 150;
+    var enInicio = y < 120, enFinal = y + window.innerHeight > alto() - 80;
+    if (tapado || enInicio || enFinal || alto() < window.innerHeight + 200) { ocultar(); return; }
+    var s = dy < 0;
     if (s !== subir || !b.innerHTML) {
       subir = s; b.innerHTML = s ? ARRIBA : ABAJO;
       b.title = s ? 'Volver arriba' : 'Ir al final'; b.setAttribute('aria-label', b.title);
     }
+    clearTimeout(b._t); b.classList.add('on'); void b.offsetWidth; b.classList.add('vis');
+    clearTimeout(tOcultar); tOcultar = setTimeout(ocultar, 2000);
   }
-  b.addEventListener('click', function(){ window.scrollTo({ top: subir ? 0 : alto(), behavior: 'smooth' }); });
-  function poner(){ document.body.appendChild(b); ver(); }
+  b.addEventListener('click', function(){ clearTimeout(tOcultar); ocultar(); window.scrollTo({ top: subir ? 0 : alto(), behavior: 'smooth' }); });
+  function poner(){ document.body.appendChild(b); }
   if (document.body) poner(); else document.addEventListener('DOMContentLoaded', poner);
-  window.addEventListener('scroll', ver, { passive: true });
-  window.addEventListener('resize', ver);
-  setInterval(ver, 800);   // el contenido cambia al refrescar o cambiar de sección
+  window.addEventListener('scroll', alDesplazar, { passive: true });
 })();
 </script>
 </body>

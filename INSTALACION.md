@@ -37,7 +37,7 @@ Cuando se abre el enlace `/exec` directamente, Google muestra la franja gris *"T
 
 ## 3. Ícono en la pestaña al abrir `/exec` directo
 
-`Code.gs` ya trae `ICONO_URL` apuntando a `https://ciscotramos.github.io/asignacion-ruta/icons/icono-64.png`. No hay que hacer nada más (solo crear la versión nueva).
+`Code.gs` ya trae `ICONO_URL` apuntando a `https://raw.githubusercontent.com/ciscotramos/asignacion-ruta/main/docs/icons/icono-64.png`. No hay que hacer nada más (solo crear la versión nueva).
 
 ## 4. Guía de funciones y mantenimiento
 

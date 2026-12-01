@@ -593,7 +593,7 @@ function include_(nombre) { return HtmlService.createHtmlOutputFromFile(nombre).
  * Ícono de la pestaña del navegador. Apps Script solo acepta un enlace público a una imagen .png.
  * Pega aquí el enlace de icono-64.png (o guárdalo con la función configurarIcono).
  */
-const ICONO_URL = 'https://ciscotramos.github.io/asignacion-ruta/icons/icono-64.png';   // publicado en GitHub Pages
+const ICONO_URL = 'https://raw.githubusercontent.com/ciscotramos/asignacion-ruta/main/docs/icons/icono-64.png';   // ícono publicado en GitHub
 function iconoUrl_() { return props_().getProperty('ICONO_URL') || ICONO_URL; }
 /** EJECUTAR UNA VEZ: cambia el texto entre comillas por el enlace público de tu icono .png y ejecuta. */
 function configurarIcono() {

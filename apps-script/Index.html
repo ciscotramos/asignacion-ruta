@@ -128,11 +128,14 @@ html{scrollbar-gutter:stable}
  .tbr .psacc{flex-direction:column!important;align-items:stretch;gap:6px}
  .tbr .ibtn.lbl{justify-content:flex-start;width:100%}
  .tbc{font-size:16px}
+ .psdesk .psacc{flex-direction:column!important;align-items:stretch!important;gap:6px}
+ .psdesk .ibtn.lbl{justify-content:flex-start;width:100%}
 }
 .ibtn.lbl{width:auto;height:36px;padding:0 12px 0 10px;gap:6px;font-size:13px;font-weight:700}
 .ibtn.lbl svg{width:16px;height:16px}
 .ibtn.lam{border-color:#E5C38A}.ibtn.lam:hover{background:#FFF6E6}
 .ibtn.lrj{border-color:#EBB4B4}.ibtn.lrj:hover{background:#FDEEEE}
+.ibtn.lvd{border-color:#A9DCCB}.ibtn.lvd:hover{background:#EDF8F4}
 @media(max-width:720px){.psf{border-radius:20px;padding:0 2px}.psl{display:none}#psMos{display:block}.pscards{display:block}.psdesk{display:none}.psacc{flex-direction:column}.psadd{flex:1 1 100%}}
 .dtop{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .dbk{width:38px;height:38px;border-radius:50%;border:1px solid #C8D1D7;background:#fff;color:var(--az);display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
@@ -1224,9 +1227,10 @@ function tablaPersonal(){
     if (p.cargo==='CONDUCTOR') return '<span class="rvch rvs">Sin ruta</span>';
     return '';
   };
-  var acc = function(p){ return '<div class="psacc"><button class="ibtn sm" data-a="editp" data-d="'+esc(p.dni)+'" title="Editar" aria-label="Editar a '+esc(p.nombre)+'">'+ICM.lapiz+'</button>'+
-    (p.activo ? '<button class="ibtn sm" data-a="bajap" data-d="'+esc(p.dni)+'" title="Dar de baja" aria-label="Dar de baja a '+esc(p.nombre)+'" style="color:#C62828">'+ICM.personaMenos+'</button>'
-              : '<button class="ibtn sm" data-a="altap" data-d="'+esc(p.dni)+'" title="Reactivar" aria-label="Reactivar a '+esc(p.nombre)+'" style="color:#0B6E58">'+ICM.personaCheck+'</button>')+'</div>'; };
+  var acc = function(p, txt){   // txt: escritorio y tablet con nombre; celular solo ícono
+    var b = function(cls, st, accion, tit, ic, nom){ return '<button class="ibtn '+(txt?'lbl '+cls:'sm')+'" data-a="'+accion+'" data-d="'+esc(p.dni)+'" title="'+tit+'" aria-label="'+tit+' a '+esc(p.nombre)+'"'+(st?' style="color:'+st+'"':'')+'>'+ic+(txt?'<span>'+nom+'</span>':'')+'</button>'; };
+    return '<div class="psacc"'+(txt?' style="flex-direction:row;justify-content:flex-end"':'')+'>'+b('', '', 'editp', 'Editar', ICM.lapiz, 'Editar')+
+      (p.activo ? b('lrj', '#C62828', 'bajap', 'Dar de baja', ICM.personaMenos, 'Dar de baja') : b('lvd', '#0B6E58', 'altap', 'Reactivar', ICM.personaCheck, 'Reactivar'))+'</div>'; };
   var av = function(p){
     if (!p.activo) return '<span class="rvav" style="background:#EEF1F3;color:#8A979E">'+esc(ini(p.nombre))+'</span>';
     if (p.cargo==='CONDUCTOR') return '<span class="rvav rvcd">'+ICM.volante+'</span>';
@@ -1237,7 +1241,7 @@ function tablaPersonal(){
   $('tbP').innerHTML = !l.length ? '<div class="card muted">Nadie coincide.</div>' :
     '<div class="pscards">'+vis.map(function(p){ return '<div class="rvc'+(p.activo?'':' psoff')+'">'+av(p)+'<div style="flex:1;min-width:0"><div class="rvnm">'+esc(p.nombre)+'</div><div class="rvmt"><span class="rvch rvs">DNI '+esc(p.dni)+'</span></div><div class="rvmt">'+rutaCh(p)+(p.activo?'<span class="rvch" style="background:#D6F7EF;color:#0B6E58">Activo</span>':'<span class="rvch rvs">Inactivo</span>')+'</div></div>'+acc(p)+'</div>'; }).join('')+'</div>'+
     '<div class="card tw psdesk"><table class="resp"><thead><tr><th style="width:40px"></th><th>NOMBRE</th><th>DNI</th><th>CARGO</th><th>RUTA ASIGNADA</th><th>ESTADO</th><th></th></tr></thead><tbody>'+
-    vis.map(function(p){ return '<tr'+(p.activo?'':' style="opacity:.7"')+'><td>'+av(p)+'</td><td><b>'+esc(p.nombre)+'</b></td><td>'+esc(p.dni)+'</td><td>'+esc(p.cargo.charAt(0)+p.cargo.slice(1).toLowerCase())+'</td><td>'+(rutaCh(p)||'<span style="color:#B4BDC3">—</span>')+'</td><td>'+(p.activo?'<span class="rvch" style="background:#D6F7EF;color:#0B6E58">Activo</span>':'<span class="rvch rvs">Inactivo</span>')+'</td><td style="white-space:nowrap">'+acc(p)+'</td></tr>'; }).join('')+'</tbody></table></div>'+
+    vis.map(function(p){ return '<tr'+(p.activo?'':' style="opacity:.7"')+'><td>'+av(p)+'</td><td><b>'+esc(p.nombre)+'</b></td><td>'+esc(p.dni)+'</td><td>'+esc(p.cargo.charAt(0)+p.cargo.slice(1).toLowerCase())+'</td><td>'+(rutaCh(p)||'<span style="color:#B4BDC3">—</span>')+'</td><td>'+(p.activo?'<span class="rvch" style="background:#D6F7EF;color:#0B6E58">Activo</span>':'<span class="rvch rvs">Inactivo</span>')+'</td><td style="white-space:nowrap">'+acc(p, true)+'</td></tr>'; }).join('')+'</tbody></table></div>'+
     (l.length > vis.length ? '<div class="muted" style="margin-top:8px">Se muestran '+vis.length+' de '+l.length+'. Usa Buscar para encontrar a los demás.</div>' : '');
 }
 function formPersona(p, nuevo){

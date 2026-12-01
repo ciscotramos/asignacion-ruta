@@ -60,7 +60,7 @@ html,body{margin:0;height:100%;background:#F4F6F8;font-family:system-ui,-apple-s
   if (!navigator.onLine) { aviso('<b>Sin conexión a internet.</b><br>Revisa tus datos o el wifi y vuelve a intentar.', true); return; }
   var f = document.createElement('iframe');
   f.id = 'app'; f.title = 'AsignacionRuta';
-  f.allow = 'autoplay; clipboard-read; clipboard-write; fullscreen';
+  f.allow = 'autoplay; clipboard-read; clipboard-write; fullscreen; web-share';
   f.src = url;
   var listo = false;
   f.addEventListener('load', function(){ listo = true; setTimeout(function(){ carga.classList.add('fuera'); }, 500); });

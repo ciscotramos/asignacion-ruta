@@ -904,7 +904,7 @@ function pintarReporte(){
   var hoy = (S.panel && S.panel.fecha) || '';
   if (!S.repFecha) S.repFecha = hoy;
   $('main').innerHTML = '<div class="repw"><div class="card noprint repbar"><div style="flex:1;min-width:0;position:relative"><input type="hidden" id="rf" value="'+esc(S.repFecha)+'"><button type="button" class="calbtn" id="rfBtn" data-a="calab" aria-haspopup="dialog" aria-label="Fecha del reporte"><span id="rfTxt">'+esc(fechaCorta(S.repFecha))+'</span>'+IC_CAL+'</button><div id="calPop" class="calpop" role="dialog" aria-label="Elegir fecha"></div></div>'+
-  '<button class="ibtn" data-a="repcsv" title="Descargar asignación de personal" aria-label="Descargar asignación de personal"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z" fill="#1E7B4F"/><path d="M15 2v5h5" fill="#5FB98A"/><rect x="7.5" y="10" width="9" height="8" rx=".6" fill="#fff"/><path d="M7.5 12.7h9M7.5 15.3h9M10.5 10v8M13.5 10v8" stroke="#1E7B4F" stroke-width="1"/></svg><span class="ibt">Descargar reporte</span></button><button class="ibtn" data-a="repfal" title="Descargar faltas del día" aria-label="Descargar faltas del día"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C62828" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M3 21v-1a6 6 0 0 1 9.5-4.9M16 16l5 5M21 16l-5 5"/></svg><span class="ibt">Descargar faltas</span></button></div><div id="repBox"><div class="muted">Cargando…</div></div></div>';
+  '<button class="ibtn" data-a="repcsv" title="Descargar asignación de personal" aria-label="Descargar asignación de personal"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z" fill="#1E7B4F"/><path d="M15 2v5h5" fill="#5FB98A"/><rect x="7.5" y="10" width="9" height="8" rx=".6" fill="#fff"/><path d="M7.5 12.7h9M7.5 15.3h9M10.5 10v8M13.5 10v8" stroke="#1E7B4F" stroke-width="1"/></svg><span class="ibt">Descargar reporte</span></button><button class="ibtn" data-a="repcomp" title="Compartir reporte y faltas en un solo Excel" aria-label="Compartir reporte y faltas"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#185FA5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span class="ibt">Compartir</span></button><button class="ibtn" data-a="repfal" title="Descargar faltas del día" aria-label="Descargar faltas del día"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C62828" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M3 21v-1a6 6 0 0 1 9.5-4.9M16 16l5 5M21 16l-5 5"/></svg><span class="ibt">Descargar faltas</span></button></div><div id="repBox"><div class="muted">Cargando…</div></div></div>';
   if (S.rep) pintarRepBox(); else cargarReporte();
 }
 var ICM = {
@@ -1055,34 +1055,49 @@ function zipStore(files){ // files: [{name, data:Uint8Array}]
   var fin = new Uint8Array([].concat(u32(0x06054b50),u16(0),u16(0),u16(files.length),u16(files.length),u32(tc),u32(off),u16(0)));
   return new Blob(partes.concat(cent,[fin]), {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
-function xlsxBlob(hoja, cab, filas){
+function xlsxBlob(hoja, cab, filas){ return xlsxLibro([{ nombre: hoja, cab: cab, filas: filas }]); }
+/** Libro Excel con una o varias hojas: [{nombre, cab, filas}] */
+function xlsxLibro(hojas){
   var XH = '<' + '?xml version="1.0" encoding="UTF-8" standalone="yes"?' + '>'; // armado en partes: Apps Script interpreta el signo menor seguido de interrogación como etiqueta de plantilla
   var x = function(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,''); };
   var col = function(n){ var t=''; n++; while(n>0){ var m=(n-1)%26; t=String.fromCharCode(65+m)+t; n=Math.floor((n-1)/26); } return t; };
-  var todas = [cab].concat(filas);
-  var anch = cab.map(function(_,c){ var w = 8; todas.forEach(function(f){ var l = String(f[c]==null?'':f[c]).length; if (l > w) w = l; }); return Math.min(w + 2, 60); });
   var celda = function(v, r, c, st){
     var ref = col(c)+(r+1), s = st ? ' s="'+st+'"' : '';
     if (typeof v === 'number' && isFinite(v)) return '<c r="'+ref+'"'+s+'><v>'+v+'</v></c>';
     return '<c r="'+ref+'"'+s+' t="inlineStr"><is><t xml:space="preserve">'+x(v)+'</t></is></c>';
   };
-  var rows = todas.map(function(f, r){ return '<row r="'+(r+1)+'">'+f.map(function(v,c){ return celda(v, r, c, r===0?1:0); }).join('')+'</row>'; }).join('');
-  var ult = col(cab.length-1)+todas.length;
-  var sheet = XH+'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+
-    anch.map(function(w,c){ return '<col min="'+(c+1)+'" max="'+(c+1)+'" width="'+w+'" customWidth="1"/>'; }).join('')+'</cols><sheetData>'+rows+'</sheetData><autoFilter ref="A1:'+ult+'"/></worksheet>';
+  var usados = {};
+  var nombreHoja = function(n){ var b = String(n||'Hoja').replace(/[\\\/\?\*\[\]:]/g,'-').slice(0,31) || 'Hoja', k = b, i = 2; while (usados[k.toLowerCase()]) { k = b.slice(0,28)+' '+(i++); } usados[k.toLowerCase()] = 1; return k; };
+  var defs = [], hojasXml = [];
+  hojas.forEach(function(h, idx){
+    var cab = h.cab, todas = [cab].concat(h.filas);
+    var anch = cab.map(function(_,c){ var w = 8; todas.forEach(function(f){ var l = String(f[c]==null?'':f[c]).length; if (l > w) w = l; }); return Math.min(w + 2, 60); });
+    var rows = todas.map(function(f, r){ return '<row r="'+(r+1)+'">'+f.map(function(v,c){ return celda(v, r, c, r===0?1:0); }).join('')+'</row>'; }).join('');
+    var ult = col(cab.length-1)+todas.length;
+    h._n = nombreHoja(h.nombre);
+    hojasXml.push(XH+'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"'+(idx===0?' tabSelected="1"':'')+'><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+
+      anch.map(function(w,c){ return '<col min="'+(c+1)+'" max="'+(c+1)+'" width="'+w+'" customWidth="1"/>'; }).join('')+'</cols><sheetData>'+rows+'</sheetData><autoFilter ref="A1:'+ult+'"/></worksheet>');
+    defs.push('<definedName name="_xlnm._FilterDatabase" localSheetId="'+idx+'" hidden="1">\''+x(h._n)+'\'!$A$1:$'+col(cab.length-1)+'$'+todas.length+'</definedName>');
+  });
   var styles = XH+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>'+
     '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1C2A33"/><bgColor indexed="64"/></patternFill></fill></fills>'+
     '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'+
     '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
   var enc = new TextEncoder(), f = function(n, t){ return { name:n, data:enc.encode(t) }; };
-  return zipStore([
-    f('[Content_Types].xml',XH+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'),
+  var archivos = [
+    f('[Content_Types].xml',XH+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+
+      hojas.map(function(_,i){ return '<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('')+
+      '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'),
     f('_rels/.rels',XH+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'),
-    f('xl/workbook.xml',XH+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="'+x(hoja.slice(0,31))+'" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">\''+x(hoja.slice(0,31))+'\'!$A$1:$'+col(cab.length-1)+'$'+todas.length+'</definedName></definedNames></workbook>'),
-    f('xl/_rels/workbook.xml.rels',XH+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'),
-    f('xl/worksheets/sheet1.xml', sheet),
+    f('xl/workbook.xml',XH+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+
+      hojas.map(function(h,i){ return '<sheet name="'+x(h._n)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>'; }).join('')+'</sheets><definedNames>'+defs.join('')+'</definedNames></workbook>'),
+    f('xl/_rels/workbook.xml.rels',XH+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+      hojas.map(function(_,i){ return '<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>'; }).join('')+
+      '<Relationship Id="rId'+(hojas.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'),
     f('xl/styles.xml', styles)
-  ]);
+  ];
+  hojasXml.forEach(function(s,i){ archivos.push(f('xl/worksheets/sheet'+(i+1)+'.xml', s)); });
+  return zipStore(archivos);
 }
 function bajarExcel(nombre, hoja, cab, filas){
   try{
@@ -1092,19 +1107,48 @@ function bajarExcel(nombre, hoja, cab, filas){
 }
 function faltaFrase(x){ return faltoTxt(x)+', '+(x.por==='sin reemplazo' ? 'sin reemplazo' : (x.por==='pendiente' ? 'pendiente de reemplazo' : 'reemplazado por '+x.por))+'.'; }
 function faltoTxt(x){ return x.nombre+(x.cond?' (conductor)':'')+(x.tarde?' (llegó tarde)':''); }
-function descargarRep(){
-  var r = S.rep; if (!r) { toast('Primero abre el reporte.', true); return; }
+function repDatos(r){
   var cab = ['Fecha','Ruta','Placa','Estado','Responsable','AR 1','AR 2','AR 3','AR 4','AR 5','AR presentes','AR requeridos','Hora finalizó asistencia','Hora inicio de ruta','Salida incompleta autorizada por','Iniciada por','Faltaron','Reemplazos','Notas'];
   var filas = r.filas.map(function(f){ var a = f.ar; return [r.fecha,f.ruta,f.placa||'',f.estado,f.responsable,a[0]||'',a[1]||'',a[2]||'',a[3]||'',a[4]||'',Number(f.presentes)||0,Number(f.req)||0,f.finalizo,f.inicio,f.autorizo,f.iniciadaPor,f.faltas.map(faltoTxt).join(', '),f.faltas.map(function(x){ return x.por; }).join(', '),f.notas]; });
-  bajarExcel('Reporte_asistencia_'+r.fecha+'.xlsx', 'Asistencia '+r.fecha, cab, filas);
+  return { cab: cab, filas: filas };
+}
+function descargarRep(){
+  var r = S.rep; if (!r) { toast('Primero abre el reporte.', true); return; }
+  var d = repDatos(r);
+  bajarExcel('Reporte_asistencia_'+r.fecha+'.xlsx', 'Asistencia '+r.fecha, d.cab, d.filas);
+}
+function faltasDatos(r){
+  var cab = ['Fecha','Ruta','Nombre','DNI','Rol en la ruta','Estado','Reemplazado por','Hora','Hora de llegada (tardanza)','Reasignado a'];
+  var filas = r.filas.map(function(f){ return [r.fecha,f.ruta,f.nombre,String(f.dni),f.rol==='AR'?'Auxiliar':'Responsable',
+    f.estado==='LEVANTADA'?'Falta levantada (llegó tarde)':(f.estado==='REEMPLAZADO'?'Reemplazado':(f.estado==='PENDIENTE'?(f.salio?'Salió sin reemplazo':'Pendiente de reemplazo'):'Sin reemplazo')),f.por||'',f.hora||'',f.llego||'',f.ahora||'']; });
+  if (!filas.length) filas = [[r.fecha,'','Sin faltas registradas','','','','','','','']];
+  return { cab: cab, filas: filas };
+}
+/** Compartir: un solo Excel con dos hojas (asignación de personal y faltas) por WhatsApp, correo, etc. */
+function compartirReporte(){
+  var r = S.rep; if (!r) { toast('Primero abre el reporte.', true); return; }
+  act(call('reporteFaltas', r.fecha).then(function(rf){
+    var a = repDatos(r), f = faltasDatos(rf);
+    var nombre = 'Reporte_personal_'+r.fecha+'.xlsx';
+    var blob = xlsxLibro([{ nombre: 'Asignación '+r.fecha, cab: a.cab, filas: a.filas }, { nombre: 'Faltas '+r.fecha, cab: f.cab, filas: f.filas }]);
+    var tipo = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', archivo = null;
+    try { archivo = new File([blob], nombre, { type: tipo }); } catch (e) {}
+    var datos = archivo ? { files: [archivo], title: 'Reporte de personal '+fechaCorta(r.fecha), text: 'Reporte de personal asignado y faltas del '+fechaCorta(r.fecha)+'.' } : null;
+    var bajar = function(msg){
+      try { var l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = nombre; document.body.appendChild(l); l.click(); l.remove(); toast(msg, 'info'); }
+      catch (e) { toast('No se pudo generar el archivo.', true); }
+    };
+    if (datos && navigator.share && (!navigator.canShare || navigator.canShare(datos))) {
+      return navigator.share(datos).catch(function(e){ if (!e || e.name !== 'AbortError') bajar('Este navegador no permite compartir: se descargó el archivo para que lo envíes.'); });
+    }
+    bajar('Este navegador no permite compartir: se descargó el archivo para que lo envíes.');
+  }));
 }
 function descargarFaltas(fecha){
   act(call('reporteFaltas', fecha).then(function(r){
     if (!r.filas.length) { toast('Ese día no hay faltas registradas.'); return; }
-    var cab = ['Fecha','Ruta','Nombre','DNI','Rol en la ruta','Estado','Reemplazado por','Hora','Hora de llegada (tardanza)','Reasignado a'];
-    var filas = r.filas.map(function(f){ return [r.fecha,f.ruta,f.nombre,String(f.dni),f.rol==='AR'?'Auxiliar':'Responsable',
-      f.estado==='LEVANTADA'?'Falta levantada (llegó tarde)':(f.estado==='REEMPLAZADO'?'Reemplazado':(f.estado==='PENDIENTE'?(f.salio?'Salió sin reemplazo':'Pendiente de reemplazo'):'Sin reemplazo')),f.por||'',f.hora||'',f.llego||'',f.ahora||'']; });
-    bajarExcel('Personal_que_falto_'+r.fecha+'.xlsx', 'Faltas '+r.fecha, cab, filas);
+    var d = faltasDatos(r);
+    bajarExcel('Personal_que_falto_'+r.fecha+'.xlsx', 'Faltas '+r.fecha, d.cab, d.filas);
   }));
 }
 function mostrarTabla(cab, filas){
@@ -1373,6 +1417,7 @@ document.addEventListener('click', function(ev){
     // reporte
     case 'repver': cargarReporte(); break;
     case 'repcsv': descargarRep(); break;
+    case 'repcomp': compartirReporte(); break;
     case 'repfal': descargarFaltas(($('rf') && $('rf').value) || S.repFecha || (S.panel && S.panel.fecha)); break;
     case 'falcsv': descargarFaltas(S.panel && S.panel.fecha); break;
     case 'filp': S.filP = v; tablaPersonal(); break;

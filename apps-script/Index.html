@@ -121,6 +121,14 @@ html{scrollbar-gutter:stable}
 .tbr:hover{box-shadow:0 4px 14px rgba(28,42,51,.08)}
 .tbr.inc{border-left-color:#E5A23A}
 .tbc{font-size:18px}
+/* Tablet (721–1199 px): columnas más angostas y botones en columna para que nada se salga de la pantalla */
+@media(min-width:721px) and (max-width:1199px){
+ .tbh,.tbr{grid-template-columns:70px minmax(120px,1fr) minmax(160px,1.5fr) 72px 118px;gap:10px;padding-left:12px;padding-right:12px}
+ .tbh{padding:4px 13px 2px 17px}
+ .tbr .psacc{flex-direction:column!important;align-items:stretch;gap:6px}
+ .tbr .ibtn.lbl{justify-content:flex-start;width:100%}
+ .tbc{font-size:16px}
+}
 .ibtn.lbl{width:auto;height:36px;padding:0 12px 0 10px;gap:6px;font-size:13px;font-weight:700}
 .ibtn.lbl svg{width:16px;height:16px}
 .ibtn.lam{border-color:#E5C38A}.ibtn.lam:hover{background:#FFF6E6}

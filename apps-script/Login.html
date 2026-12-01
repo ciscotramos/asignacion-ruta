@@ -39,7 +39,13 @@
 .lg-help svg{flex:0 0 18px;margin-top:1px}
 .lg-help b{color:#08523F}
 .lg-foot{text-align:center;color:#6B7886;font-size:12px;margin-top:16px}
-@media(min-width:860px){
+/* Celular y tablet vertical: la parte oscura ocupa casi la mitad de arriba y la tarjeta queda al centro de la pantalla */
+@media not all and (min-width:860px) and (orientation:landscape){
+ .lg-brand{min-height:44vh;display:flex;flex-direction:column;justify-content:flex-end;box-sizing:border-box}
+ .lg-bi{width:100%;max-width:420px}
+}
+/* Tablet horizontal y PC: pantalla dividida (marca a la izquierda, formulario a la derecha) */
+@media(min-width:860px) and (orientation:landscape){
  .lg{flex-direction:row}
  .lg-brand{flex:1 1 52%;display:flex;align-items:center;justify-content:center;border-radius:0 34px 34px 0;border-bottom:0;border-right:5px solid var(--tl);padding:48px 56px}
  .lg-bi{max-width:470px;margin:0}

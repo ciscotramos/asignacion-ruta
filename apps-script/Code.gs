@@ -187,6 +187,7 @@ function cfg_() {
  *  Responsable = el CONDUCTOR activo con esa ruta; si no hay, el SUPERVISOR (caso ANEXO). En blanco si nadie la tiene. */
 const REF_RUTAS = ['DNI responsable (auto)', 'Responsable (auto)'];
 function refRutas_(rutas, personal, forzar) {
+  if (!forzar && cache_().get('REF_OK')) return;   // ya verificadas hace poco
   const sh = ss_().getSheetByName('Rutas'); if (!sh) return;
   const shP = ss_().getSheetByName('Personal'); if (!shP) return;
   const cabP = shP.getRange(1, 1, 1, shP.getLastColumn()).getDisplayValues()[0];
@@ -210,11 +211,12 @@ function refRutas_(rutas, personal, forzar) {
   const fN = '={"' + REF_RUTAS[1] + '";BYROW(' + DC + '2:' + DC + ',LAMBDA(d,IF(d="","",IFERROR(INDEX(FILTER(' + P(N) + ',' + P(D) + '=d),1),""))))}';
   const actual = sh.getRange(1, iD + 1, 1, 2).getFormulas()[0];
   const sig = fD + '|' + fN;
-  if (!forzar && actual[0] && actual[1] && props_().getProperty('REF_RUTAS_F') === sig) return;   // ya están puestas
+  if (!forzar && actual[0] && actual[1] && props_().getProperty('REF_RUTAS_F') === sig) { cache_().put('REF_OK', '1', 3600); return; }   // ya están puestas
   sh.getRange(1, iD + 1, sh.getMaxRows(), 2).clearContent();   // libera espacio para que las fórmulas se extiendan
   sh.getRange(1, iD + 1).setFormula(fD);
   sh.getRange(1, iN + 1).setFormula(fN);
   props_().setProperty('REF_RUTAS_F', sig);
+  cache_().put('REF_OK', '1', 3600);
   try { sh.getRange(1, iD + 1, 1, 2).setFontWeight('bold').setBackground('#EEF1F3').setFontColor('#5A6A74'); sh.getRange(2, iD + 1, sh.getMaxRows() - 1, 2).setFontColor('#3D4D57'); } catch (e) {}
 }
 
@@ -313,6 +315,10 @@ function avisoEdicionPersonal_(e) {
 function migrarUnificado_() {
   const ss = ss_(), shP = ss.getSheetByName('Personal'), shR = ss.getSheetByName('Rutas');
   if (!shP || !shR) return;
+  if (cache_().get('MIG_OK')) return;   // ya revisado hace poco: no vuelve a leer las hojas
+  const cabP = shP.getRange(1, 1, 1, Math.max(1, shP.getLastColumn())).getDisplayValues()[0];
+  const cabR = shR.getRange(1, 1, 1, Math.max(1, shR.getLastColumn())).getDisplayValues()[0];
+  if (cabP.indexOf('Ruta') >= 0 && cabR.indexOf('DNI_Chofer') < 0) { cache_().put('MIG_OK', '1', 21600); return; }
   const vP = shP.getDataRange().getDisplayValues(), vR = shR.getDataRange().getDisplayValues();
   const yaP = vP[0].indexOf('Ruta') >= 0, yaR = vR[0].indexOf('DNI_Chofer') < 0;
   if (yaP && yaR) return;
@@ -358,22 +364,34 @@ function conLockSiNo_(fn) {
   if (l.hasLock && l.hasLock()) return fn();
   return conLock_(fn);
 }
-/** Cambia filas de la hoja Personal por nombre de columna. fn(fila, get, set) para cada fila; devuelve true si la cambió. */
+/** Cambia filas de la hoja Personal por nombre de columna. fn(fila, get, set) para cada fila.
+ *  Rápido: solo se escriben las filas que cambiaron (y la nueva al final), no la hoja completa. */
 function editarPersonal_(fn, nueva) {
-  reescribir_('Personal', v => {
-    const c = v[0], ix = n => c.indexOf(n);
-    const get = (r, n) => ix(n) >= 0 ? String(r[ix(n)] || '').trim() : '';
-    const set = (r, n, x) => { if (ix(n) >= 0) r[ix(n)] = x; };
-    for (let i = 1; i < v.length; i++) fn(v[i], get, set);
-    if (nueva) { const r = c.map(() => ''); Object.keys(nueva).forEach(k => set(r, k, nueva[k])); v.push(r); }
-    return v;
-  });
+  const sh = ss_().getSheetByName('Personal');
+  const v = sh.getDataRange().getDisplayValues();
+  const c = v[0], ix = n => c.indexOf(n);
+  const get = (r, n) => ix(n) >= 0 ? String(r[ix(n)] || '').trim() : '';
+  const set = (r, n, x) => { if (ix(n) >= 0) r[ix(n)] = x; };
+  for (let i = 1; i < v.length; i++) {
+    const antes = v[i].join('\u0001');
+    fn(v[i], get, set);
+    if (v[i].join('\u0001') !== antes) sh.getRange(i + 1, 1, 1, c.length).setNumberFormat('@').setValues([v[i]]);
+  }
+  if (nueva) {
+    const r = c.map(() => ''); Object.keys(nueva).forEach(k => set(r, k, nueva[k]));
+    let f = v.length + 1;
+    while (f > 2 && !v[f - 2].some(x => x !== '')) f--;   // primera fila vacía al final
+    if (f > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 10);
+    sh.getRange(f, 1, 1, c.length).setNumberFormat('@').setValues([r]);
+  }
 }
 
 // Renombra el cargo antiguo CHOFER a CONDUCTOR en la hoja Personal (una sola vez, automático).
 function migrarCargo_() {
+  if (cache_().get('CARGO_OK')) return;
   const sh = ss_().getSheetByName('Personal');
   if (!sh) return;
+  cache_().put('CARGO_OK', '1', 21600);
   const v = sh.getDataRange().getDisplayValues();
   const k = v[0].indexOf('Cargo');
   if (k < 0) return;
@@ -1761,12 +1779,30 @@ function guardarTransporte(token, t) {
     const existe = c.rutas.some(r => clave_(r.ruta) === clave_(ruta));
     if (t.nuevo && existe) throw new Error('Ese código de transporte ya existe.');
     if (!t.nuevo && !existe) throw new Error('El transporte no existe.');
-    // El personal (responsable y auxiliares) se asigna solo en «Gestionar personal»; aquí solo el código y los AR requeridos.
+    // Responsable y auxiliares se pueden elegir aquí mismo: se guardan en la columna Ruta de la hoja Personal
+    // (el mismo dato que «Gestionar personal»; no hay que asignarlo dos veces).
     const req = Number(t.req);
     if (!(req >= 0 && req <= 5)) throw new Error('AR requeridos debe estar entre 0 y 5.');
     const real = existe ? c.rutas.find(r => clave_(r.ruta) === clave_(ruta)).ruta : ruta;
-    const fijos = existe ? (c.habit[real] || []).length : 0;
-    if (req < fijos) throw new Error('La ruta ' + real + ' tiene ' + fijos + ' auxiliares fijos. Para bajar a ' + req + ', primero quita auxiliares en «Gestionar personal».');
+    const conPersonal = t.chofer !== undefined || t.ar !== undefined;
+    const actuales = existe ? (c.habit[real] || []) : [];
+    const ars = t.ar !== undefined ? (t.ar || []).map(String) : actuales.slice();
+    if (new Set(ars).size !== ars.length) throw new Error('Hay un auxiliar repetido.');
+    if (ars.length > req) throw new Error(t.ar !== undefined ? 'Elegiste ' + ars.length + ' auxiliares y la ruta requiere ' + req + '. Sube los AR requeridos o quita personal.'
+      : 'La ruta ' + real + ' tiene ' + ars.length + ' auxiliares fijos. Para bajar a ' + req + ', primero quita auxiliares.');
+    const lider = {}; c.rutas.forEach(r => { if (r.chofer) lider[r.chofer] = r.ruta; });
+    const habDe = {}; Object.keys(c.habit).forEach(r => c.habit[r].forEach(d => habDe[d] = r));
+    ars.forEach(d => {
+      const p = c.personal[d];
+      if (!p || !p.activo || p.cargo !== 'AUXILIAR') throw new Error('El DNI ' + d + ' no es un auxiliar activo.');
+      if (habDe[d] && habDe[d] !== real) throw new Error(p.nombre + ' ya es auxiliar fijo de la ruta ' + habDe[d] + '.');
+    });
+    const ch = t.chofer !== undefined ? String(t.chofer || '') : (existe ? c.rutas.find(r => r.ruta === real).chofer : '');
+    if (ch) {
+      const p = c.personal[ch];
+      if (!p || !p.activo || (p.cargo !== 'CONDUCTOR' && p.cargo !== 'SUPERVISOR')) throw new Error('El responsable debe ser un conductor o supervisor activo.');
+      if (lider[ch] && lider[ch] !== real) throw new Error(p.nombre + ' ya es responsable de la ruta ' + lider[ch] + '.');
+    }
     reescribir_('Rutas', v => {
       const c0 = v[0], iR = c0.indexOf('Ruta'), iQ = c0.indexOf('AR_Requeridos');
       const i = v.findIndex((r, k) => k > 0 && clave_(r[iR]) === clave_(real));
@@ -1774,6 +1810,16 @@ function guardarTransporte(token, t) {
       if (i > 0) { v[i][iR] = real; if (iQ >= 0) v[i][iQ] = String(req); } else v.push(fila);
       return v;
     });
+    if (conPersonal) {
+      const sel = {}; ars.forEach(d => sel[d] = 1);
+      editarPersonal_((r, get, set) => {
+        const d = get(r, 'DNI'), cg = get(r, 'Cargo').toUpperCase(), rt = clave_(get(r, 'Ruta'));
+        if (d === ch) { set(r, 'Ruta', real); return; }                                   // nuevo responsable
+        if (cg !== 'AUXILIAR' && rt === clave_(real) && d !== ch) { set(r, 'Ruta', ''); return; }   // responsable anterior: queda sin ruta
+        if (cg === 'AUXILIAR' && sel[d]) { set(r, 'Ruta', real); return; }               // auxiliar elegido
+        if (cg === 'AUXILIAR' && rt === clave_(real)) set(r, 'Ruta', '');                // auxiliar quitado: a la reserva
+      });
+    }
     limpiarCfg_();
     let claveNueva = '';
     if (t.nuevo) { claveNueva = claveAzar_(); fijarClave_(real, 'TRANSPORTE', 'Transporte ' + real, claveNueva); }

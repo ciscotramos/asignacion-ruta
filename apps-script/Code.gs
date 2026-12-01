@@ -24,6 +24,23 @@ const CAB_PERSONAL = ['DNI', 'Nombre', 'Cargo', 'Ruta', 'Activo'];   // una sola
 const CAB_RUTAS = ['Ruta', 'AR_Requeridos'];
 const ACERCAMIENTO = 'ACERCAMIENTO';   // función del conductor de la movilidad de personal (no es ruta de reparto)                           // solo datos del transporte
 const CAB_DIA = ['RUTA', 'RESPONSABLE', 'AR 1', 'AR 2', 'AR 3', 'AR 4', 'AR 5', 'HORA SALIDA', 'OBSERVACION'];
+const CAB_MES = ['FECHA'].concat(CAB_DIA);   // hoja «Mes aaaa-mm»: una fila por ruta que salió, todo el mes en una sola pestaña
+const MESES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SETIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
+/** Hoja del mes (la crea del tamaño justo si no existe). */
+function hojaMes_(fecha) {
+  const nom = 'Mes ' + fecha.slice(0, 7);
+  let sh = ss_().getSheetByName(nom);
+  if (sh) return sh;
+  sh = ss_().insertSheet(nom);
+  const n = CAB_MES.length;
+  if (sh.getMaxColumns() > n) sh.deleteColumns(n + 1, sh.getMaxColumns() - n);   // sin columnas de sobra
+  if (sh.getMaxRows() > 60) sh.deleteRows(61, sh.getMaxRows() - 60);               // crece solo al agregar filas
+  sh.getRange(1, 1, sh.getMaxRows(), n).setNumberFormat('@');
+  sh.getRange(1, 1).setValue('ASISTENCIA DE AUXILIARES DE REPARTO - ' + MESES[Number(fecha.slice(5, 7)) - 1] + ' ' + fecha.slice(0, 4)).setFontWeight('bold').setFontSize(13);
+  sh.getRange(2, 1, 1, n).setValues([CAB_MES]).setFontWeight('bold').setBackground('#D9E2F3');
+  sh.setFrozenRows(2);
+  return sh;
+}
 
 /* ===================== Acceso al Sheet ===================== */
 
@@ -379,6 +396,24 @@ function onEdit(e) {
     if (n === 'Personal') { try { const sh = e.range.getSheet(), c = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].indexOf('DNI') + 1; if (c) { sh.getRange(2, c, sh.getMaxRows() - 1, 1).setNumberFormat('@'); arreglarDni_(sh, c); } } catch (x) {} avisoEdicionPersonal_(e); }   // relee y actualiza los nombres de referencia en Rutas
   } catch (err) { /* nunca interrumpir la edición */ }
 }
+/**
+ * EJECUTAR UNA VEZ desde el editor: pasa las hojas antiguas «Dia aaaa-mm-dd» a su hoja «Mes aaaa-mm» y las elimina.
+ * No se pierde nada: cada fila se copia con su fecha (y además todo sigue en Registro y Cierres).
+ */
+function unirHojasDia() {
+  const ss = ss_();
+  const dias = ss.getSheets().filter(s => /^Dia \d{4}-\d{2}-\d{2}$/.test(s.getName()))
+    .sort((a, b) => a.getName().localeCompare(b.getName()));
+  let filas = 0;
+  dias.forEach(sh => {
+    const fecha = sh.getName().slice(4);
+    const v = sh.getLastRow() > 2 ? sh.getRange(3, 1, sh.getLastRow() - 2, CAB_DIA.length).getDisplayValues().filter(r => r.some(x => x !== '')) : [];
+    if (v.length) { agregar_(hojaMes_(fecha), v.map(r => [fecha.split('-').reverse().join('/')].concat(r))); filas += v.length; }
+    ss.deleteSheet(sh);
+  });
+  Logger.log('Listo: ' + dias.length + ' hojas «Dia» pasadas a su hoja «Mes» (' + filas + ' filas).');
+}
+
 /** Ejecutar desde el editor si cambiaste las hojas y no ves los cambios en la app. */
 function aplicarCambiosHoja() {
   limpiarCfg_();
@@ -1466,12 +1501,14 @@ function reabrirRuta(token, ruta) {
     if (st.ini) {
       quitarFilas_(hoja_('Registro', CAB_REGISTRO), fecha, ruta, 0, 2);
       quitarFilas_(hoja_('Cierres', CAB_CIERRES), fecha, ruta, 0, 1);
-      const dia = ss_().getSheetByName('Dia ' + fecha);
-      if (dia && dia.getLastRow() > 2) {
-        const v = dia.getDataRange().getDisplayValues();
-        const keep = v.filter((r, i) => i < 2 || r[0] !== ruta);
-        if (keep.length < v.length) { dia.clearContents(); dia.getRange(1, 1, keep.length, keep[0].length).setNumberFormat('@').setValues(keep); }
-      }
+      const fd = fecha.split('-').reverse().join('/');
+      [[ss_().getSheetByName('Mes ' + fecha.slice(0, 7)), r => r[0] === fd && r[1] === ruta],
+       [ss_().getSheetByName('Dia ' + fecha), r => r[0] === ruta]].forEach(x => {   // 'Dia' = hojas antiguas
+        const sh = x[0]; if (!sh || sh.getLastRow() <= 2) return;
+        const v = sh.getDataRange().getDisplayValues();
+        const keep = v.filter((r, i) => i < 2 || !x[1](r));
+        if (keep.length < v.length) { sh.getRange(3, 1, Math.max(1, sh.getMaxRows() - 2), v[0].length).clearContent(); sh.getRange(1, 1, keep.length, keep[0].length).setNumberFormat('@').setValues(keep); }
+      });
     }
     st.final = ''; st.ini = ''; st.aut = ''; st.quien = '';
     st.notas.push('Reabierta por ' + adm + ' ' + hora_().slice(0, 5));
@@ -1525,19 +1562,11 @@ function escribirInicio_(c, fecha, ruta, st, adm) {
 
   agregar_(cie, [[fecha, ruta, nombre_(c, st.chofer), String(v.presentes), String(r.req), st.final, hora, aut, adm, st.notas.join(' | ')]]);
 
-  const nom = 'Dia ' + fecha;
-  let dia = ss_().getSheetByName(nom);
-  if (!dia) {
-    dia = ss_().insertSheet(nom);
-    dia.getRange(1, 1, dia.getMaxRows(), CAB_DIA.length).setNumberFormat('@');
-    dia.getRange(1, 1).setValue('ASISTENCIA DE AUXILIARES DE REPARTO - ' + fecha).setFontWeight('bold').setFontSize(13);
-    dia.getRange(2, 1, 1, CAB_DIA.length).setValues([CAB_DIA]).setFontWeight('bold').setBackground('#D9E2F3');
-    dia.setFrozenRows(2);
-  }
+  const mes = hojaMes_(fecha);
   const ars = v.ar.filter(a => a.marca === 'P').map(a => a.nombre);
   const obs = [aut ? 'SALIDA INCOMPLETA AUTORIZADA POR ' + aut : ''].concat(st.notas).filter(x => x).join(' | ');
-  const fila = [ruta, nombre_(c, st.chofer)].concat([0, 1, 2, 3, 4].map(i => ars[i] || '')).concat([hora, obs]);
-  agregar_(dia, [fila]);
+  const fila = [fecha.split('-').reverse().join('/'), ruta, nombre_(c, st.chofer)].concat([0, 1, 2, 3, 4].map(i => ars[i] || '')).concat([hora, obs]);
+  agregar_(mes, [fila]);
 }
 
 function marcarAvisosLeidos(token, hastaId) {
@@ -1665,7 +1694,9 @@ function guardarPersona(token, p) {
     if (lidera && cargo === 'AUXILIAR') throw new Error('Es el responsable de la ruta ' + lidera.ruta + '. Primero asigna otro responsable a esa ruta.');
 
     // Ruta elegida en el formulario (una sola por colaborador)
-    const pr = String(p.ruta || '').trim();
+    // Si no se envía la ruta (p. ej. dar de baja o reactivar), se conserva la que ya tenía.
+    const prevRuta = lidera ? lidera.ruta : ((c.personal[dni] || {}).funcion || Object.keys(c.habit).find(r => c.habit[r].indexOf(dni) >= 0) || '');
+    const pr = (p.ruta === undefined && p.asig === undefined) ? prevRuta : String(p.ruta || '').trim();
     const esAcerca = clave_(pr) === ACERCAMIENTO || String(p.asig || '').toUpperCase() === ACERCAMIENTO;
     const sinRuta = !pr || clave_(pr) === 'RESERVA' || esAcerca || activo === 'NO';
     const ruta = sinRuta ? null : c.rutas.find(r => clave_(r.ruta) === clave_(pr));

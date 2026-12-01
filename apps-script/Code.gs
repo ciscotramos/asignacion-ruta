@@ -222,6 +222,9 @@ function reglasHoja_(rutas, forzar) {
     'Elige UNA ruta de la lista (o Reserva / ACERCAMIENTO). Cada colaborador solo puede tener una ruta.'));
   sh.getRange(2, col('Cargo'), filas, 1).setDataValidation(dv(['AUXILIAR', 'CONDUCTOR', 'SUPERVISOR'], 'AUXILIAR, CONDUCTOR o SUPERVISOR.'));
   sh.getRange(2, col('Activo'), filas, 1).setDataValidation(dv(['SI', 'NO'], 'SI o NO.'));
+  // DNI como TEXTO: así no se pierden los ceros de adelante (00488463) al escribirlos a mano.
+  sh.getRange(2, col('DNI'), filas, 1).setNumberFormat('@');
+  arreglarDni_(sh, col('DNI'));
 
   const A = L('DNI'), C = L('Cargo'), D = L('Ruta'), E = L('Activo');
   const ult = L(cab[cab.length - 1]) ;
@@ -244,6 +247,18 @@ function reglasHoja_(rutas, forzar) {
     shr.setConditionalFormatRules(shr.getConditionalFormatRules().filter(r => !propias(r)).concat([dup]));
   }
   pr.setProperty('REGLAS_HOJA', sig);
+}
+
+/** DNI que el Sheet guardó como número (perdió los ceros de adelante): se completa a 8 dígitos como texto. */
+function arreglarDni_(sh, c) {
+  const n = sh.getLastRow() - 1; if (n < 1) return 0;
+  const rg = sh.getRange(2, c, n, 1), v = rg.getValues();
+  let k = 0;
+  const out = v.map(r => { const x = r[0];
+    if (typeof x === 'number' && x > 0 && String(x).length < 8) { k++; return [('00000000' + x).slice(-8)]; }
+    return [x]; });
+  if (k) { rg.setNumberFormat('@'); rg.setValues(out); }
+  return k;
 }
 
 /** Al editar la hoja Personal: aviso emergente si la fila queda con un problema (no bloquea la edición). */
@@ -361,7 +376,7 @@ function onEdit(e) {
   try {
     const n = e && e.range ? e.range.getSheet().getName() : '';
     if (['Personal', 'Rutas', 'Accesos'].indexOf(n) >= 0) { limpiarCfg_(); if (n !== 'Accesos') cfg_(); else revisarSesiones_(); }
-    if (n === 'Personal') avisoEdicionPersonal_(e);   // relee y actualiza los nombres de referencia en Rutas
+    if (n === 'Personal') { try { const sh = e.range.getSheet(), c = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].indexOf('DNI') + 1; if (c) { sh.getRange(2, c, sh.getMaxRows() - 1, 1).setNumberFormat('@'); arreglarDni_(sh, c); } } catch (x) {} avisoEdicionPersonal_(e); }   // relee y actualiza los nombres de referencia en Rutas
   } catch (err) { /* nunca interrumpir la edición */ }
 }
 /** Ejecutar desde el editor si cambiaste las hojas y no ves los cambios en la app. */

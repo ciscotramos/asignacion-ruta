@@ -1,6 +1,6 @@
 /* Service worker mínimo: permite instalar la app y abre la portada aunque la red esté lenta.
    Los datos del sistema siempre vienen en vivo de Apps Script (no se guardan aquí). */
-const CACHE = 'asignacionruta-v2';
+const CACHE = 'asignacionruta-v3';
 const BASE = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icons/icono.svg', 'icons/icono-64.png', 'icons/icono-192.png', 'icons/icono-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

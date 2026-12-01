@@ -68,6 +68,18 @@ html,body{margin:0;height:100%;background:#F4F6F8;font-family:system-ui,-apple-s
   setTimeout(function(){ if (!listo) tit.textContent = 'La conexión está lenta, un momento…'; }, 12000);
   window.addEventListener('offline', function(){ carga.classList.remove('fuera'); aviso('<b>Se perdió la conexión.</b><br>Cuando vuelva el internet, toca Reintentar.', true); });
 })();
+/* Compartir: el sistema corre dentro de marcos de Google que no permiten compartir;
+   la portada recibe el archivo y abre el menú de compartir del celular o la PC. */
+window.addEventListener('message', function(e){
+  var d = e.data, p = e.ports && e.ports[0];
+  if (!d || d.ar !== 'compartir' || !p) return;
+  var h = ''; try { h = new URL(e.origin).hostname; } catch (x) {}
+  if (!/(^|\.)googleusercontent\.com$/.test(h)) return;
+  p.postMessage('recibido');
+  var datos = { files: [d.archivo], title: d.title || '', text: d.text || '' };
+  if (!navigator.share || (navigator.canShare && !navigator.canShare(datos))) { p.postMessage('error'); return; }
+  navigator.share(datos).then(function(){ p.postMessage('ok'); }, function(err){ p.postMessage(err && err.name === 'AbortError' ? 'abort' : 'error'); });
+});
 if ('serviceWorker' in navigator) window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
 </script>
 </body>

@@ -1138,10 +1138,25 @@ function compartirReporte(){
       try { var l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = nombre; document.body.appendChild(l); l.click(); l.remove(); toast(msg, 'info'); }
       catch (e) { toast('No se pudo generar el archivo.', true); }
     };
-    if (datos && navigator.share && (!navigator.canShare || navigator.canShare(datos))) {
-      return navigator.share(datos).catch(function(e){ if (!e || e.name !== 'AbortError') bajar('Este navegador no permite compartir: se descargó el archivo para que lo envíes.'); });
-    }
-    bajar('Este navegador no permite compartir: se descargó el archivo para que lo envíes.');
+    var NO = 'Este navegador no permite compartir: se descargó el archivo para que lo envíes.';
+    var local = function(){
+      if (datos && navigator.share && (!navigator.canShare || navigator.canShare(datos))) {
+        return navigator.share(datos).catch(function(e){ if (!e || e.name !== 'AbortError') bajar(NO); });
+      }
+      bajar(NO);
+    };
+    if (!datos) { bajar(NO); return; }
+    if (typeof ArDescargas !== 'undefined') return local();   // app Android: menú nativo de compartir
+    // Web: el marco de Google no deja compartir; se pide a la portada (GitHub Pages) que lo haga.
+    try {
+      var ch = new MessageChannel(), atendido = false;
+      var sinPortada = setTimeout(function(){ if (!atendido) { atendido = true; local(); } }, 1200);
+      ch.port1.onmessage = function(ev){
+        if (ev.data === 'recibido') { clearTimeout(sinPortada); atendido = true; return; }
+        if (ev.data === 'error') bajar(NO);
+      };
+      window.top.postMessage({ ar: 'compartir', archivo: archivo, title: datos.title, text: datos.text }, '*', [ch.port2]);
+    } catch (e) { local(); }
   }));
 }
 function descargarFaltas(fecha){

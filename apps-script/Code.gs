@@ -61,10 +61,12 @@ function leer_(nombre) {
 function reescribir_(nombre, fn) {
   const sh = ss_().getSheetByName(nombre);
   let v = sh.getDataRange().getDisplayValues();
-  const n = v[0].length;
-  v = fn(v).filter((r, i) => i === 0 || r.some(c => c !== ''));
+  let n = v[0].length;
+  // En Rutas, las columnas «(auto)» son fórmulas: no se tocan (solo se reescriben las columnas anteriores).
+  if (nombre === 'Rutas') { const k = v[0].findIndex(c => REF_RUTAS.indexOf(c) >= 0); if (k > 0) { n = k; v = v.map(r => r.slice(0, n)); } }
+  v = fn(v).filter((r, i) => i === 0 || r.slice(0, n).some(c => c !== ''));
   v = v.map(r => { const x = r.slice(0, n); while (x.length < n) x.push(''); return x; });
-  sh.clearContents();
+  sh.getRange(1, 1, sh.getMaxRows(), n).clearContent();
   sh.getRange(1, 1, v.length, n).setNumberFormat('@').setValues(v);
 }
 
@@ -163,28 +165,40 @@ function cfg_() {
   return o;
 }
 
-/** Columnas de referencia en la hoja Rutas (las llena el sistema; se editan en Personal, no aquí). */
+/** Columnas de referencia en la hoja Rutas: son FÓRMULAS que leen la hoja Personal, así se actualizan solas
+ *  al instante (al agregar un conductor, cambiar una ruta o crear un código), sin depender del sistema.
+ *  Responsable = el CONDUCTOR activo con esa ruta; si no hay, el SUPERVISOR (caso ANEXO). En blanco si nadie la tiene. */
 const REF_RUTAS = ['DNI responsable (auto)', 'Responsable (auto)'];
-function refRutas_(rutas, personal) {
+function refRutas_(rutas, personal, forzar) {
   const sh = ss_().getSheetByName('Rutas'); if (!sh) return;
-  const v = sh.getDataRange().getDisplayValues(); if (!v.length) return;
-  const cab = v[0].slice();
-  REF_RUTAS.forEach(n => { if (cab.indexOf(n) < 0) cab.push(n); });
-  const iR = cab.indexOf('Ruta'), iD = cab.indexOf(REF_RUTAS[0]), iN = cab.indexOf(REF_RUTAS[1]);
-  const ch = {}; rutas.forEach(r => ch[clave_(r.ruta)] = r.chofer);
-  let cambio = cab.length !== v[0].length;
-  const out = v.map((r, i) => {
-    const x = r.slice(); while (x.length < cab.length) x.push('');
-    if (i === 0) return cab;
-    if (!String(x[iR]).trim()) return x;
-    const d = ch[clave_(x[iR])] || '', nm = d && personal[d] ? personal[d].nombre : '';
-    if (x[iD] !== d || x[iN] !== nm) { x[iD] = d; x[iN] = nm; cambio = true; }
-    return x;
-  });
-  if (!cambio) return;
-  if (cab.length > sh.getMaxColumns()) sh.insertColumnsAfter(sh.getMaxColumns(), cab.length - sh.getMaxColumns());
-  sh.getRange(1, 1, out.length, cab.length).setNumberFormat('@').setValues(out);
-  try { sh.getRange(1, iD + 1, 1, 2).setFontWeight('bold').setBackground('#EEF1F3').setFontColor('#5A6A74'); } catch (e) {}
+  const shP = ss_().getSheetByName('Personal'); if (!shP) return;
+  const cabP = shP.getRange(1, 1, 1, shP.getLastColumn()).getDisplayValues()[0];
+  const L = n => { let s = '', x = cabP.indexOf(n) + 1; if (x < 1) return ''; while (x > 0) { const m = (x - 1) % 26; s = String.fromCharCode(65 + m) + s; x = Math.floor((x - 1) / 26); } return s; };
+  const D = L('DNI'), N = L('Nombre'), C = L('Cargo'), R = L('Ruta'), A = L('Activo');
+  if (!D || !N || !C || !R || !A) return;
+  const cab = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getDisplayValues()[0];
+  const iR = cab.indexOf('Ruta'); if (iR < 0) return;
+  let iD = cab.indexOf(REF_RUTAS[0]), iN = cab.indexOf(REF_RUTAS[1]);
+  if (iD < 0 || iN !== iD + 1) {   // las dos columnas juntas, al final
+    if (iD >= 0) sh.getRange(1, iD + 1, sh.getMaxRows(), 1).clearContent();
+    if (iN >= 0) sh.getRange(1, iN + 1, sh.getMaxRows(), 1).clearContent();
+    iD = Math.max(sh.getLastColumn(), iR + 2); iN = iD + 1;
+  }
+  if (iN + 1 > sh.getMaxColumns()) sh.insertColumnsAfter(sh.getMaxColumns(), iN + 1 - sh.getMaxColumns());
+  const col = n => { let s = '', x = n + 1; while (x > 0) { const m = (x - 1) % 26; s = String.fromCharCode(65 + m) + s; x = Math.floor((x - 1) / 26); } return s; };
+  const RU = col(iR), DC = col(iD);
+  const P = c => 'Personal!$' + c + '$2:$' + c;
+  const fD = '={"' + REF_RUTAS[0] + '";BYROW(' + RU + '2:' + RU + ',LAMBDA(r,IF(TRIM(r)="","",IFERROR(INDEX(SORT(FILTER({' + P(D) + ',IF(' + P(C) + '="CONDUCTOR",1,2)},' +
+    'TRIM(' + P(R) + ')=TRIM(r),UPPER(' + P(A) + ')="SI",(' + P(C) + '="CONDUCTOR")+(' + P(C) + '="SUPERVISOR")),2,TRUE),1,1),""))))}';
+  const fN = '={"' + REF_RUTAS[1] + '";BYROW(' + DC + '2:' + DC + ',LAMBDA(d,IF(d="","",IFERROR(INDEX(FILTER(' + P(N) + ',' + P(D) + '=d),1),""))))}';
+  const actual = sh.getRange(1, iD + 1, 1, 2).getFormulas()[0];
+  const sig = fD + '|' + fN;
+  if (!forzar && actual[0] && actual[1] && props_().getProperty('REF_RUTAS_F') === sig) return;   // ya están puestas
+  sh.getRange(1, iD + 1, sh.getMaxRows(), 2).clearContent();   // libera espacio para que las fórmulas se extiendan
+  sh.getRange(1, iD + 1).setFormula(fD);
+  sh.getRange(1, iN + 1).setFormula(fN);
+  props_().setProperty('REF_RUTAS_F', sig);
+  try { sh.getRange(1, iD + 1, 1, 2).setFontWeight('bold').setBackground('#EEF1F3').setFontColor('#5A6A74'); sh.getRange(2, iD + 1, sh.getMaxRows() - 1, 2).setFontColor('#3D4D57'); } catch (e) {}
 }
 
 /* ===================== Controles en el Sheet ===================== *
@@ -354,7 +368,8 @@ function onEdit(e) {
 function aplicarCambiosHoja() {
   limpiarCfg_();
   props_().deleteProperty('REGLAS_HOJA');   // vuelve a poner listas desplegables y colores de control
-  const c = cfg_();   // aquí también se hace la migración a la hoja única Personal (si falta)
+  const c = cfg_();
+  try { refRutas_(c.rutas, c.personal, true); } catch (e) { Logger.log('Rutas (auto): ' + e.message); }   // aquí también se hace la migración a la hoja única Personal (si falta)
   Logger.log('Listo. Personal: ' + Object.keys(c.personal).length + ' colaboradores | Rutas: ' + c.rutas.length + '.');
   (c.avisosCfg || []).forEach(t => Logger.log('Revisar: ' + t));
 }

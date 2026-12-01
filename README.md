@@ -1,6 +1,6 @@
-<p align="center"><img src="docs/icons/icono-192.png" width="96" alt="AsignacionRuta"></p>
+<p align="center"><img src="docs/icons/icono-192.png" width="96" alt="TuRuta"></p>
 
-<h1 align="center">AsignacionRuta</h1>
+<h1 align="center">TuRuta</h1>
 <p align="center"><b>Ruta Sur S.A.C.</b> | Asistencia y asignación diaria de Auxiliares de Reparto (AR) a las rutas de distribución.</p>
 
 ---

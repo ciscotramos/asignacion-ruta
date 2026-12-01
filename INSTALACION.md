@@ -1,4 +1,4 @@
-# Instalación y mantenimiento | AsignacionRuta
+# Instalación y mantenimiento | TuRuta
 
 ## 1. Subir el código a Apps Script
 
@@ -21,7 +21,7 @@
 Cuando se abre el enlace `/exec` directamente, Google muestra la franja gris *"This application was created by a Google Apps Script user"* y su propio ícono. La portada de `docs/` abre el mismo sistema dentro de una página propia, así:
 
 - no aparece esa franja,
-- la pestaña muestra el ícono y el nombre **AsignacionRuta**,
+- la pestaña muestra el ícono y el nombre **TuRuta**,
 - se puede **instalar como app** en Android, iPhone y PC (ícono en la pantalla de inicio, se abre sin barra del navegador).
 
 **Configuración (una sola vez):**

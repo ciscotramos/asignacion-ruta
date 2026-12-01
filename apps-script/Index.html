@@ -4,7 +4,7 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AsignacionRuta</title>
+<title>TuRuta</title>
 <style>
 :root{--az:#1C2A33;--az2:#0E171D;--tl:#19CEA5;--tl2:#20DAB5;--cy:#00BBE9;--vd:#0B6E58;--vdbg:#D6F7EF;--am:#8A4B00;--ambg:#FFF3DC;--rj:#A32020;--rjbg:#FBE6E6;--gr:#4A5663;--grbg:#EEF1F4;--bd:#D9DEE4;--tx:#1B2530}
 *{box-sizing:border-box}
@@ -435,7 +435,7 @@ function hhmm(h){ return h ? String(h).slice(0,5) : ''; }
 function fechaLarga(f){ if(!f) return ''; var p=f.split('-'); var d=new Date(+p[0], +p[1]-1, +p[2]); return d.toLocaleDateString('es-PE',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); }
 
 /* ---------- sesión / arranque ---------- */
-function salirLocal(){ cargando(null); clearTimeout(S.timer); S.sess=null; S.panel=null; S.vista=null; S.ruta=null; S.det=null; S.visto=null; guardarSesion(); document.title='AsignacionRuta'; render(); }
+function salirLocal(){ cargando(null); clearTimeout(S.timer); S.sess=null; S.panel=null; S.vista=null; S.ruta=null; S.det=null; S.visto=null; guardarSesion(); document.title='TuRuta'; render(); }
 function arrancar(){
   try{ var s=localStorage.getItem('ar_sess'); if(s) S.sess=JSON.parse(s); }catch(e){}
   render();
@@ -616,7 +616,7 @@ function cabecera(){
   var bs = $('bSon'); bs.innerHTML = S.sonido ? ICM.son : ICM.sinson; bs.title = S.sonido ? 'Sonido activado (toca para apagar)' : 'Sonido apagado (toca para activar)'; bs.setAttribute('aria-label', bs.title);
   var n = p ? p.nuevos : 0, bn = $('bNuevos');
   bn.innerHTML = ICM.campana + (n ? '<span class="hbd">'+(n>99?'99+':n)+'</span>' : ''); bn.title = n + (n===1 ? ' aviso nuevo' : ' avisos nuevos') + ' (toca para verlos)'; bn.setAttribute('aria-label', bn.title);
-  document.title = (n ? '('+n+') ' : '') + 'AsignacionRuta';
+  document.title = (n ? '('+n+') ' : '') + 'TuRuta';
   menuPintar();
 }
 function refrescarPanel(primera, sinDetalle){

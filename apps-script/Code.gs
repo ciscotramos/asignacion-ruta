@@ -605,7 +605,7 @@ function configurarIcono() {
 
 function doGet() {
   const out = HtmlService.createTemplateFromFile('Index').evaluate()
-    .setTitle('AsignacionRuta')
+    .setTitle('TuRuta')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     // Permite abrir el sistema dentro de la página de GitHub Pages (sin el aviso gris de Google y con el ícono propio).
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);

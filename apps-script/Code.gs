@@ -1004,8 +1004,9 @@ function docEntregados_(bytes) {
   const codigos = {};
   lineas.forEach(l => {
     if (!fechaDoc) {
-      const f = /FECHA\s*:\s*(?:FECHA\s*:\s*)?(\d{2})\/(\d{2})\/(\d{2})/.exec(l);
-      if (f) fechaDoc = '20' + f[3] + '-' + f[2] + '-' + f[1];
+      // El día y el mes pueden venir con 1 o 2 dígitos (1/12/26 o 01/12/26) y el año con 2 o 4.
+      const f = /FECHA\s*:\s*(?:FECHA\s*:\s*)?(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})(?!\d)/.exec(l);
+      if (f) fechaDoc = (f[3].length === 4 ? f[3] : '20' + f[3]) + '-' + ('0' + f[2]).slice(-2) + '-' + ('0' + f[1]).slice(-2);
     }
     const v = /VEHICULO\s*:\s*(\S+)\s+EMPR\.?\s*FLETERO\s*:\s*([A-Za-z0-9]+)\s*(.*)$/.exec(l);
     if (v) {

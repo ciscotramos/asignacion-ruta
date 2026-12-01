@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AsignacionRuta</title>
+<style>
+:root{--az:#1C2A33;--az2:#0E171D;--tl:#19CEA5;--tl2:#20DAB5;--cy:#00BBE9;--vd:#0B6E58;--vdbg:#D6F7EF;--am:#8A4B00;--ambg:#FFF3DC;--rj:#A32020;--rjbg:#FBE6E6;--gr:#4A5663;--grbg:#EEF1F4;--bd:#D9DEE4;--tx:#1B2530}
+*{box-sizing:border-box}
+body{margin:0;background:#F4F6F8;color:var(--tx);font:15px/1.4 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed}
+h1,h2,h3{margin:0}
+.mb{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:#fff;padding:0;font-size:12px;font-weight:700;min-width:48px}
+.mb i{width:40px;height:40px;border-radius:50%;background:#fff;color:var(--az);display:flex;align-items:center;justify-content:center}
+.sec{background:#fff;border-bottom:1px solid var(--bd);padding:10px 20px;font-weight:700;color:var(--az);font-size:15px;text-align:center;text-transform:uppercase;letter-spacing:.5px}
+#drw{position:fixed;inset:0;z-index:50;display:none}
+#drw.on{display:block}
+#drw .bk{position:absolute;inset:0;background:rgba(15,25,32,.5);opacity:0;transition:opacity .2s}
+#drw.on .bk{opacity:1}
+#drw .pn{position:absolute;top:0;left:0;bottom:0;width:min(340px,88vw);background:#fff;box-shadow:6px 0 24px rgba(0,0,0,.25);display:flex;flex-direction:column;transform:translateX(-100%);transition:transform .22s ease}
+#drw.on .pn{transform:none}
+#drw .ph{background:var(--az);border-bottom:3px solid var(--tl);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:12px}
+#drw .av0{width:42px;height:42px;min-width:42px;flex:none;aspect-ratio:1;border-radius:50%;background:var(--tl);color:var(--az);display:flex;align-items:center;justify-content:center;font-weight:800}
+#drw .ph small{color:#A9C4CF;display:block}
+#drw .px{margin-left:auto;background:none;border:0;color:#fff;font-size:26px;line-height:1;padding:4px 8px}
+#drw nav{flex:1;overflow-y:auto;padding:6px 0}
+#drw .gt{font-size:11px;font-weight:700;color:var(--gr);padding:14px 18px 4px;text-transform:uppercase;letter-spacing:.5px}
+#drw .it{display:flex;align-items:center;gap:14px;width:100%;background:none;border:0;border-left:4px solid transparent;padding:13px 16px;text-align:left;color:var(--az);font-size:16px;font-weight:600}
+#drw .it svg{flex:0 0 24px;color:var(--vd)}
+#drw .it.on{background:var(--vdbg);border-left-color:var(--tl);font-weight:700}
+#drw .it span.t{flex:1}
+#drw .bg{min-width:26px;height:24px;border-radius:12px;padding:0 8px;background:#E3E8EC;color:var(--az);font-size:13px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+#drw .bg.r{background:#C62828;color:#fff}#drw .bg.a{background:#FAEEDA;color:#854F0B}
+#drw .pf{border-top:1px solid var(--bd);padding:6px 0}
+#drw.der .pn{left:auto;right:0;transform:translateX(100%);box-shadow:-6px 0 24px rgba(0,0,0,.25)}#drw.der.on .pn{transform:none}
+#drw .ph .dt{min-width:0}#drw .ph .dt b{display:block;line-height:1.25}
+#drw .it.out{color:#B8431F}#drw .it.out svg{color:#B8431F}
+.hdr{background:var(--az);border-bottom:3px solid var(--tl);color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.hdr small{color:#A9C4CF}
+.pill{border-radius:20px;padding:6px 12px;font-size:13px;font-weight:600;display:inline-block}
+.btn{height:40px;border-radius:9px;border:1px solid #AEB8C2;background:#fff;color:var(--tx);padding:0 14px;font-weight:600}
+.btn.p{background:var(--tl);border-color:var(--tl);color:var(--az)}
+.btn.g{background:var(--tl);border-color:var(--tl);color:var(--az)}
+.btn.w{border-color:var(--am);color:var(--am)}
+.btn.d{border-color:#D9A3A3;color:var(--rj)}
+.btn.s{height:32px;font-size:13px;padding:0 10px}
+.btn.o{background:transparent;border-color:#5F7886;color:#fff;height:34px;font-size:13px}
+.btn:disabled{background:#DDE2E8;border-color:#DDE2E8;color:#5B6672}
+.card{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:14px}
+.tabs{background:#fff;border-bottom:1px solid var(--bd);padding:0 20px;display:flex;flex-wrap:nowrap;gap:4px;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}
+.tab{flex:0 0 auto}
+.tab{background:none;border:0;border-bottom:3px solid transparent;padding:13px 14px 10px;color:var(--gr);font-weight:500}
+.tab.on{color:var(--az);border-bottom-color:var(--tl);font-weight:700}
+.wrap{padding:18px 20px;display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.col1{flex:999 1 600px;min-width:0}
+.col2{flex:1 1 320px;min-width:290px;display:flex;flex-direction:column;gap:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{border:2px solid transparent;border-radius:20px;padding:5px 12px;font-size:13px;font-weight:700;background:var(--grbg);color:var(--gr)}
+.chip.on{border-color:var(--tl);background:var(--vdbg);color:var(--vd)}
+.st-LISTA{background:var(--vdbg);color:var(--vd)}.st-INCOMPLETA{background:var(--ambg);color:var(--am)}
+.st-ESPERANDO,.st-MARCANDO{background:var(--grbg);color:var(--gr)}.st-EN_RUTA{background:#D5F3FB;color:#006B87}
+input[type=text],input[type=password],input[type=date],input[type=number],select{height:42px;width:100%;border:1px solid #AEB8C2;border-radius:9px;padding:0 12px;background:#fff;color:var(--tx)}
+label{font-size:13px;font-weight:600;color:#33404D;display:block;margin:10px 0 5px}
+.av{padding:11px 14px;border-bottom:1px solid #EEF1F4;cursor:pointer}
+.av.nu{background:#EAFAFE}.av.ac{background:#FFF8EA}
+.muted{color:var(--gr);font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;color:var(--gr);font-size:12px;letter-spacing:.3px;padding:8px 10px;border-bottom:1px solid var(--bd);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid #EEF1F4;vertical-align:top}
+.tw{overflow-x:auto}
+.pr{display:flex;gap:8px}.pr button{flex:1;height:46px;border-radius:10px;border:1px solid #C5CDD6;background:#fff;color:var(--gr);font-weight:600}
+.pr .p.on{border:2px solid var(--vd);background:var(--vdbg);color:var(--vd);font-weight:700}
+.pr .f.on{border:2px solid var(--rj);background:var(--rjbg);color:var(--rj);font-weight:700}
+.pr button:disabled{opacity:.55}
+.btn.sm{padding:6px 10px;font-size:13px;min-height:0}
+.repw{padding:16px}
+.repbar{display:flex;gap:8px;align-items:center;padding:10px;margin:0 auto 12px;max-width:760px}
+.ibtn{height:46px;flex:none;border:1px solid #C8D1D7;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;padding:0 14px;font:inherit;font-size:14px;font-weight:600;color:var(--az);white-space:nowrap}
+.ibtn:hover{background:#F1F5F7}.ibtn:focus-visible{outline:2px solid var(--tl);outline-offset:1px}
+.mtiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 auto 14px;max-width:760px}
+.mtile{background:#fff;border:1px solid #DDE3E7;border-radius:12px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
+.mtile b{font-size:18px;line-height:1.1;color:var(--az)}.mtile small{font-size:11px;color:#5A6A74}
+.mfil{font:inherit;cursor:pointer;transition:background .15s,border-color .15s}
+.mfil:hover{border-color:#9AA7AF}
+.mfil.on{background:#1C2A33;border-color:#1C2A33}
+.mfil>span svg{width:20px;height:20px}
+.mfil.on b,.mfil.on small{color:#fff}
+.mtile small.mx{font-size:10px;color:#8794A1}.mfil.on small.mx{color:#A9C4CF}
+.hib{width:40px;height:40px;border-radius:50%;border:1px solid #4A5A64;background:transparent;color:#fff;display:inline-flex;align-items:center;justify-content:center;position:relative;cursor:pointer;flex:none}
+.hib:hover{background:rgba(255,255,255,.08)}
+.pto{display:inline-block;width:9px;height:9px;border-radius:50%;background:#E24B4A;margin-left:7px;vertical-align:2px}
+#secAvisos{transition:box-shadow .3s}#secAvisos.resalta{box-shadow:0 0 0 3px var(--tl)}
+.hbd{position:absolute;top:-5px;right:-5px;background:#E24B4A;color:#fff;font-size:11px;font-weight:700;border-radius:10px;min-width:19px;height:19px;padding:0 5px;display:flex;align-items:center;justify-content:center}
+.psbar{max-width:760px;margin:0 auto 12px;padding:12px}
+.psrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.psin{flex:1 1 220px;position:relative;min-width:0}.psin>svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:#8A979E}.psin>input{padding-left:36px;width:100%}
+.psadd{display:inline-flex;align-items:center;justify-content:center}
+.psfil{display:flex;gap:6px;margin-top:10px}
+.psf{flex:1;min-width:0;min-height:36px;border-radius:12px;border:1px solid #DDE3E7;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 2px;font:inherit;font-size:14px;font-weight:700;color:var(--az);cursor:pointer}
+.psft{display:flex;align-items:center;gap:5px}.psl{font-size:11px;font-weight:600;color:#5A6A74}
+#psMos{display:none}
+.psf.on{background:var(--az);border-color:var(--az);color:#fff}.psf.on span[style]{color:inherit!important}
+.psf.on .psl{color:#A9C4CF}
+html{scrollbar-gutter:stable}
+@media(max-width:720px){html{scrollbar-width:none;scrollbar-gutter:auto}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}}
+.psf svg{flex:none}
+.psdesk td{vertical-align:middle}
+.pscards{display:none}.pscards .rvc{margin-bottom:8px}.psoff{opacity:.75}
+.psacc{display:flex;gap:6px}.ibtn.sm{width:38px;height:38px;padding:0}
+/* Transportes (escritorio): cada transporte en su bloque, barra verde = AR completos, ámbar = faltan AR */
+.tbloq.psdesk{display:none}
+@media(min-width:721px){.tbloq.psdesk{display:flex;flex-direction:column;gap:8px}}
+.tbh,.tbr{display:grid;grid-template-columns:100px minmax(160px,1.1fr) minmax(200px,1.6fr) 84px 290px;gap:14px;align-items:center;padding:0 18px}
+.tbh{font-size:12px;font-weight:700;color:var(--gr);letter-spacing:.3px;padding:4px 19px 2px 23px}
+.tbr{background:#fff;border:1px solid var(--bd);border-left:5px solid var(--tl);border-radius:4px 12px 12px 4px;padding-top:12px;padding-bottom:12px;transition:box-shadow .15s}
+.tbr:hover{box-shadow:0 4px 14px rgba(28,42,51,.08)}
+.tbr.inc{border-left-color:#E5A23A}
+.tbc{font-size:18px}
+.ibtn.lbl{width:auto;height:36px;padding:0 12px 0 10px;gap:6px;font-size:13px;font-weight:700}
+.ibtn.lbl svg{width:16px;height:16px}
+.ibtn.lam{border-color:#E5C38A}.ibtn.lam:hover{background:#FFF6E6}
+.ibtn.lrj{border-color:#EBB4B4}.ibtn.lrj:hover{background:#FDEEEE}
+@media(max-width:720px){.psf{border-radius:20px;padding:0 2px}.psl{display:none}#psMos{display:block}.pscards{display:block}.psdesk{display:none}.psacc{flex-direction:column}.psadd{flex:1 1 100%}}
+.dtop{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.dbk{width:38px;height:38px;border-radius:50%;border:1px solid #C8D1D7;background:#fff;color:var(--az);display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.dcod{font-size:26px;font-weight:700;line-height:1}.dest{margin-left:auto;font-size:12px;padding:4px 10px}
+.dref{display:flex;gap:6px;align-items:center;font-size:13px;color:#5A6A74;margin-bottom:8px}.dref svg{flex:none}
+.dban{display:flex;gap:8px;align-items:flex-start;border-radius:10px;padding:9px 12px;font-size:13px;margin-bottom:10px}.dban svg{flex:none;margin-top:1px;width:18px;height:18px}
+.dlist{background:#fff;border:1px solid #DDE3E7;border-radius:12px;overflow:hidden}
+.dli{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fff;border:0;border-top:1px solid #EEF1F3;font:inherit;color:inherit;text-align:left}
+.dlist>.dli:first-child{border-top:0}
+.dresp{background:#E6F1FB}
+.dnm{flex:1;min-width:0}.dnm small{display:block;font-size:11px;font-weight:700;letter-spacing:.3px;color:#185FA5}.dnm b{font-size:14px;line-height:1.3}
+.dvac .dnm small{color:#5A6A74;font-weight:400;letter-spacing:0}
+.dtog{display:flex;border:1px solid #D5DBE0;border-radius:20px;overflow:hidden;flex:none}
+.dtog button{width:40px;height:34px;border:0;background:#fff;color:#8A979E;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.dtog button+button{border-left:1px solid #D5DBE0}
+.dtog button.p{background:#0B6E58;color:#fff}.dtog button.f{background:#C62828;color:#fff}.dtog button:disabled{cursor:default;opacity:.75}
+.tlist .dli{cursor:default;padding:12px}
+.tlist .dnm b{font-size:15px}
+.tlist .dnm small.tres{color:#185FA5;font-weight:700;letter-spacing:.3px}
+.tlist .dtog button{width:48px;height:42px;font-size:16px}
+.dkb{width:30px;height:34px;border:0;background:none;color:#5A6A74;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;padding:0}
+.dsub{display:flex;justify-content:space-between;padding:8px 12px 6px;font-size:12px;font-weight:700;color:#5A6A74;border-top:1px solid #EEF1F3;background:#FAFBFC}
+.dfal{width:100%;display:flex;gap:8px;align-items:center;border:0;border-top:1px solid #F2DDA8;background:#FFF8E8;color:#854F0B;font:inherit;font-size:13px;padding:8px 12px 8px 48px;cursor:pointer;text-align:left}
+.dvac{cursor:pointer}
+.dadd{width:100%;margin-top:10px;border:1px dashed #9AA7AF;border-radius:12px;background:#fff;padding:11px;display:flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-weight:600;color:#3D4D57;cursor:pointer}
+.dbar{position:sticky;bottom:8px;z-index:5;display:flex;gap:8px;background:#fff;border:1px solid #DDE3E7;border-radius:14px;margin-top:14px;padding:8px;box-shadow:0 6px 18px rgba(0,0,0,.12)}
+.dmas{width:50px;flex:none;border:2px solid var(--tl);border-radius:10px;background:#fff;color:var(--az);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.dgo{flex:1;min-width:0;height:auto;min-height:50px;padding:6px 12px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;white-space:normal;line-height:1.2;text-align:center}.dgo svg,.rcgo svg{flex:none}
+.dsheet{display:flex;flex-direction:column;border:1px solid #DDE3E7;border-radius:12px;overflow:hidden}
+.dsheet button{display:flex;gap:10px;align-items:center;padding:13px 14px;border:0;border-top:1px solid #EEF1F3;background:#fff;font:inherit;font-size:15px;color:var(--az);cursor:pointer;text-align:left}
+.dsheet button:first-child{border-top:0}.dsheet button:hover{background:#F4F6F8}.dsheet button.dg{color:#C62828}
+.dres2{max-height:50vh;overflow:auto;border:1px solid #DDE3E7;border-radius:12px}.dres2 .dli{cursor:pointer}.dres2 .dli:first-child{border-top:0}
+body:has(.dbar) #irBtn{display:none!important}
+@media(max-width:720px){.detres{display:none}.colAvisos{display:none}}
+.rfil{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.rfil .psf{min-height:52px}
+.rcard{border-left:5px solid #B4BDC3;padding:12px 14px;min-width:0;overflow:hidden;display:flex;flex-direction:column}
+.rcard .rch{flex-wrap:wrap;row-gap:6px}.rcard .rest{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.rcard .rcbt{margin-top:auto;padding-top:10px}.rcard .rvmt{min-width:0}.rcard .rvch{max-width:100%;white-space:normal}
+#colRutas{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.rc-LISTA{border-left-color:#19CEA5}.rc-EN_RUTA{border-left-color:#00BBE9}.rc-INCOMPLETA{border-left-color:#E24B4A}.rc-MARCANDO{border-left-color:#378ADD}
+.rcres{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:14px}.rcres svg{flex:none}
+.rcy{background:#D5F3FB;color:#006B87}.rgr{background:#D6F7EF;color:#0B6E58}
+.rcbt{display:flex;gap:8px;margin-top:10px}.rcgo{flex:1;min-width:0;padding:6px 10px;height:auto;min-height:44px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;white-space:normal;line-height:1.2;text-align:center}.rcgo svg{flex:none}
+.rcib{width:46px;padding:0}
+@media(max-width:720px){.rfil{grid-template-columns:repeat(3,minmax(0,1fr))}.rfil .psl{display:block}.rfil .psf{border-radius:12px;padding:6px 2px}}
+.nhd{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #E6EAEE}.avsec .nhd>svg,.avsec .nhd h3{display:none}.nhd h3{font-size:16px}
+.nbd{background:#E24B4A;color:#fff;border-radius:10px;font-size:11px;font-weight:700;padding:1px 7px}
+.nlk{margin-left:auto;display:flex;align-items:center;gap:4px;border:0;background:none;color:var(--vd);font:inherit;font-size:13px;font-weight:700;cursor:pointer;padding:4px;white-space:nowrap}.nhd h3{white-space:nowrap}
+.ntb{display:flex;gap:6px;padding:10px 14px 4px;flex-wrap:wrap}
+.ntab{border:1px solid #DDE3E7;background:#fff;border-radius:16px;padding:4px 11px;font:inherit;font-size:12px;font-weight:600;color:var(--az);cursor:pointer}.ntab.on{background:var(--az);border-color:var(--az);color:#fff}
+.ngh{font-size:11px;font-weight:700;letter-spacing:.4px;color:#5A6A74;padding:10px 14px 4px}
+.nit{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;cursor:pointer;position:relative;border-top:1px solid #F0F2F4}
+.nit:hover{background:#F7F9FA}.nnew{background:#F2FBF8}.nnew:before{content:'';position:absolute;left:5px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:#19CEA5}
+.nold{opacity:.78}
+.nic{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+.nf .nic{background:#FCEBEB;color:#A32D2D}.ns .nic{background:#EEEDFE;color:#534AB7}.nl .nic{background:#D6F7EF;color:#0B6E58}.ni .nic{background:#D5F3FB;color:#006B87}.nr .nic{background:#EEF1F3;color:#5A6A74}
+.nic svg{width:16px;height:16px}
+.ntx{flex:1;min-width:0}.ntt{font-weight:700;font-size:14px;line-height:1.3}.nsub{font-size:12px;color:#5A6A74;margin-top:1px;overflow-wrap:anywhere}
+.nhr{font-size:12px;color:#8A979E;white-space:nowrap}
+.nac{display:flex;gap:6px;margin-top:6px}.nab{border:0;border-radius:8px;padding:5px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.tcard{padding:12px 14px;margin-bottom:10px}.tar{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:14px}
+.tcards .psacc{flex-direction:row!important}
+.bsq{position:relative;display:flex;align-items:center;border:1.5px solid #9AA7AF;border-radius:12px;background:#fff;transition:border-color .15s,box-shadow .15s;min-width:0}
+.bsq:focus-within,.bsq.lleno{border-color:#19CEA5;box-shadow:0 0 0 4px rgba(25,206,165,.15)}
+.bsqi{display:flex;padding-left:11px;color:#8A979E}.bsq:focus-within .bsqi,.bsq.lleno .bsqi{color:#0B6E58}
+.bsq input{flex:1;min-width:0;border:0!important;outline:0!important;box-shadow:none!important;background:transparent;padding:10px 10px 10px 8px!important;margin:0;height:auto}
+.bsqc{display:none;align-items:center;gap:8px;padding-right:6px;flex:none}.bsq.lleno .bsqc{display:flex}
+.bsqn{font-size:12px;color:#8A979E;white-space:nowrap}.bsqs{width:1px;height:18px;background:#DDE3E7}
+.bsqx{width:28px;height:28px;border:0;border-radius:50%;background:none;color:#3D4D57;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.bsqx:hover{background:#EEF1F3}
+.psin .bsq{width:100%}.psin>svg{display:none}
+.rvgh{font-size:15px;margin:16px 0 8px;display:flex;align-items:center;gap:8px;max-width:1200px}
+.rvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.rvc{background:#fff;border:1px solid #DDE3E7;border-radius:12px;padding:12px;display:flex;gap:12px;align-items:center}
+.rvav{width:40px;height:40px;border-radius:50%;background:var(--vdbg);color:var(--vd);font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.rvav.rvcd{background:var(--az);color:#fff}
+.rvnm{font-weight:700;font-size:14px;line-height:1.3}
+.rvmt{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}
+.rvch{font-size:12px;font-weight:600;border-radius:6px;padding:2px 8px;display:inline-flex;align-items:center;gap:4px}
+.rvr{border:1px solid #C8D1D7;color:#3D4D57}.rvac{background:#FFF1D6;color:#8A5A00;border:1px solid #F2C96B}.rvo{background:#FAEEDA;color:#854F0B}.rvq{background:#EEEDFE;color:#534AB7}.rvs{background:#EEF1F3;color:#5A6A74}
+.rvnota{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:#5A6A74;background:#fff;border:1px dashed #C8D1D7;border-radius:10px;padding:10px 12px;margin-top:16px}
+.rvnota svg{flex:none;margin-top:1px}
+.dnotas{margin-top:12px;background:#fff;border:1px dashed #C8D1D7;border-radius:10px;font-size:13px;color:#5A6A74}
+.dnotas summary{list-style:none;display:flex;align-items:center;gap:8px;padding:11px 12px;cursor:pointer;color:var(--az)}
+.dnotas summary::-webkit-details-marker{display:none}
+.dnotas summary svg{flex:none}
+.dnc{background:var(--grbg);color:var(--gr);border-radius:10px;font-size:12px;font-weight:700;padding:1px 8px}
+.dnv{margin-left:auto;font-size:12px;font-weight:700;color:var(--vd);display:flex;align-items:center;gap:4px}
+.dnv:after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-top:-4px;transition:transform .15s}
+.dnotas[open] .dnv:after{transform:rotate(-135deg);margin-top:3px}
+.dnb{padding:0 12px 11px 38px}.dnb div{padding:6px 0;border-top:1px solid #EEF1F4}
+.repcards{display:none}
+.rc{background:#fff;border:1px solid #DDE3E7;border-radius:14px;margin-bottom:10px;overflow:hidden}
+.rch{display:flex;align-items:center;gap:8px;padding:12px 14px 8px}
+.rcod{font-size:22px;font-weight:700;line-height:1}.rpl{font-size:12px;border:1px solid #C8D1D7;border-radius:6px;padding:2px 7px;color:#3D4D57}
+.rest{margin-left:auto;font-size:12px;font-weight:700;border-radius:20px;padding:4px 10px;white-space:nowrap}
+.rcond{display:flex;align-items:center;gap:10px;padding:2px 14px 6px}.rcond small{display:block;font-size:11px;color:#5A6A74}.rcond b{font-size:14px}
+.rvol{width:30px;height:30px;border-radius:50%;background:var(--az);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.rlab{font-size:11px;letter-spacing:.4px;color:#5A6A74;font-weight:700;padding:6px 14px 2px}
+.rar{display:flex;align-items:center;gap:10px;padding:4px 14px;font-size:14px}
+.rav{width:26px;height:26px;border-radius:50%;background:var(--vdbg);color:var(--vd);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}.rav.rv2{background:#EEEDFE;color:#534AB7}
+.rtag{font-size:10px;font-weight:700;background:#EEEDFE;color:#534AB7;border-radius:5px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+.rst{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #EEF1F3;margin-top:8px}.rst div{text-align:center;padding:8px 2px}.rst div+div{border-left:1px solid #EEF1F3}
+.rst b{display:block;font-size:15px}.rst small{font-size:11px;color:#5A6A74}
+.rinc{width:100%;display:flex;align-items:center;gap:8px;border:0;border-top:1px solid #F2DDA8;background:#FFF8E8;color:#5C3A00;font:inherit;font-size:13px;font-weight:700;padding:10px 14px;cursor:pointer;text-align:left}
+.rinc .rch2{margin-left:auto;transition:transform .15s}.rc.abierta .rinc .rch2{transform:rotate(180deg)}
+.rincb{display:none;background:#FFF8E8;padding:0 14px 10px;font-size:13px;color:#5C3A00}.rc.abierta .rincb{display:block}
+.ri{display:flex;gap:8px;align-items:flex-start;padding:5px 0}.ri svg{flex:none;margin-top:1px;width:16px;height:16px}.ri.rn{color:#7A5A2A;font-size:12px}
+@media(max-width:720px){.repcards{display:block}.repdesk{display:none}}
+@media(max-width:720px){.ibtn{width:46px;padding:0}.ibt{display:none}}
+@media(max-width:720px){.repw{padding:10px}.mtile b{font-size:16px}.mtile small{font-size:10px}}
+.calbtn{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid #9AA7AF;border-radius:10px;background:#fff;color:var(--az);font:inherit;font-size:15px;padding:10px 12px;cursor:pointer;text-align:left}
+.calbtn:focus-visible{outline:2px solid var(--tl);outline-offset:1px}
+.calpop{display:none;position:absolute;left:0;max-width:calc(100vw - 24px);top:calc(100% + 6px);z-index:60;width:290px;background:#fff;border:1px solid #D5DBE0;border-radius:12px;padding:12px;box-shadow:0 10px 28px rgba(0,0,0,.18)}
+.calpop.on{display:block}
+.calpop .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.calpop .top b{font-size:15px}
+.calpop .nv{width:32px;height:32px;border-radius:50%;border:1px solid #D5DBE0;background:#fff;color:var(--az);cursor:pointer;font-size:16px;line-height:1}
+.calpop .nv:disabled{color:#C5CDD3;cursor:default}
+.calpop .g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.calpop .h{font-size:11px;font-weight:700;color:#5A6A74;padding:4px 0}.calpop .h.dom{color:#C62828}
+.calpop .d{font:inherit;font-size:14px;padding:7px 0;border-radius:8px;border:0;background:transparent;color:var(--az);cursor:pointer}
+.calpop .d:hover{background:#EEF2F4}
+.calpop .d.dom{color:#C62828;background:#FDECEC}
+.calpop .d.hoy{background:var(--tl);color:var(--az);font-weight:700}
+.calpop .d.sel{outline:2px solid var(--az);outline-offset:-2px}
+.calpop .d:disabled{color:#C5CDD3;background:transparent;cursor:default}
+.calpop .ft{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:13px}
+.calpop .ft button{border:0;background:none;color:var(--vd);font:inherit;font-weight:700;cursor:pointer;padding:4px}
+.cola{display:flex;gap:12px;align-items:flex-start;margin-bottom:10px}.cola .cx{flex:1;min-width:0}
+.cola.rs{background:#E6F1FB;border-color:#9CC4EC}.cola.rs .rot{color:#185FA5}
+.cola .avt{width:40px;height:40px;min-width:40px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700}
+.cola.rs .avt{background:var(--az);color:#fff}.cola.ax .avt{background:var(--vdbg);color:var(--vd)}
+.cola .rot{font-weight:700;letter-spacing:.3px;font-size:13px;color:var(--gr)}
+#modal{position:fixed;inset:0;background:rgba(20,30,40,.5);display:none;align-items:flex-start;justify-content:center;padding:30px 12px;overflow:auto;z-index:50}
+#modal .box{background:#fff;border-radius:14px;padding:20px;width:100%;max-width:520px}
+#irBtn{position:fixed;right:16px;bottom:18px;width:46px;height:46px;border-radius:50%;background:var(--az);color:#fff;border:2px solid var(--tl);display:none;align-items:center;justify-content:center;cursor:pointer;z-index:40;box-shadow:0 4px 14px rgba(0,0,0,.25);transition:opacity .2s}
+#irBtn.on{display:flex}#irBtn:focus-visible{outline:2px solid var(--tl);outline-offset:2px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1B2530;color:#fff;border-radius:10px;padding:11px 16px;font-size:14px;display:none;z-index:60;max-width:92vw}
+#toast.err{background:var(--rj)}
+.ban{border-radius:12px;padding:12px 14px;font-size:14px;margin-bottom:12px}
+.ck{display:flex;align-items:center;gap:8px;padding:6px 4px;font-weight:400;margin:0;font-size:14px}
+.ck input{width:18px;height:18px}
+.rep td:nth-child(4){min-width:150px}.rep td:nth-child(9){min-width:200px}
+@media(max-width:720px){
+ .hdr{padding:12px 14px}.hdr h1{font-size:18px!important}
+ .tabs{padding:0 6px}.tab{padding:12px 11px 9px;font-size:14px}
+ .wrap{padding:12px;gap:14px}.col1,.col2{flex:1 1 100%;min-width:0}
+ .card{padding:12px}.tw{overflow:visible}
+ .grid{grid-template-columns:1fr}
+ table.resp thead{display:none}
+ table.resp,table.resp tbody,table.resp tr,table.resp td{display:block;width:100%}
+ table.resp tr{border:1px solid var(--bd);border-radius:10px;margin-bottom:10px;padding:6px 12px;background:#fff}
+ table.resp td{border:0;padding:5px 0;display:flex;gap:12px;justify-content:space-between;text-align:right;min-width:0!important}
+ table.resp td::before{content:attr(data-l);font-weight:700;color:var(--gr);font-size:12px;text-align:left;flex:0 0 34%}
+ table.resp td[data-l=""]{justify-content:flex-start}
+ table.resp td[data-l=""]::before{display:none}
+ #modal{padding:10px 8px}#modal .box{padding:16px}
+ input[type=text],input[type=password],input[type=date],input[type=number],select{font-size:16px}
+}
+@media print{.noprint,.hdr,.tabs,.sec,#drw,#toast,#modal,#irBtn{display:none!important}body{background:#fff}.card{border:0}}
+/* Reporte (escritorio): cada ruta en su bloque; barra con el color del estado (cian en ruta, verde listo, ámbar incompleta, gris el resto) */
+@media(min-width:721px){
+ .card.repdesk{background:transparent;border:0;box-shadow:none;padding:0}
+ .repdesk table.resp{border-collapse:separate;border-spacing:0 8px;margin-top:-8px}
+ .repdesk table.resp td{background:#fff;border-top:1px solid var(--bd);border-bottom:1px solid var(--bd);padding-top:12px;padding-bottom:12px}
+ .repdesk table.resp td:first-child{border-left:5px solid #B7C1CB;border-radius:4px 0 0 4px;padding-left:14px}
+ .repdesk table.resp td:last-child{border-right:1px solid var(--bd);border-radius:0 12px 12px 0}
+ .repdesk tr.e-ruta td:first-child{border-left-color:var(--cy)}
+ .repdesk tr.e-listo td:first-child{border-left-color:var(--tl)}
+ .repdesk tr.e-inc td:first-child{border-left-color:#E5A23A}
+ .repdesk table.resp thead th{background:transparent;border:0}
+ .repdesk table.resp thead th:first-child{padding-left:19px}
+ .repdesk table.resp td:first-child b{font-size:17px}
+}
+/* pantalla de carga: camión en ruta */
+#carga{position:fixed;inset:0;z-index:400;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+#carga.on{opacity:1;visibility:visible}
+.cg-via{position:relative;width:min(280px,76vw);height:50px}
+.cg-via:before{content:"";position:absolute;left:2%;right:30px;top:42px;border-top:2.5px dashed #B7C1CB}
+.cg-pin{position:absolute;right:0;top:8px;color:var(--tl)}
+.cg-cam{position:absolute;top:2px;left:0;color:var(--az);animation:cgtr 1.9s ease-in-out infinite}
+.cg-cam svg{width:42px;height:42px;display:block}
+@keyframes cgtr{0%{left:0;opacity:0}12%{opacity:1}82%{opacity:1}100%{left:calc(100% - 78px);opacity:0}}
+.cg-t{font-size:16px;font-weight:700;color:var(--az);text-align:center;padding:0 20px}
+.cg-d{display:flex;gap:6px}.cg-d i{width:7px;height:7px;border-radius:50%;background:var(--tl);animation:cgpu 1s infinite}
+.cg-d i:nth-child(2){animation-delay:.2s}.cg-d i:nth-child(3){animation-delay:.4s}
+@keyframes cgpu{0%,100%{opacity:.3;transform:scale(.85)}50%{opacity:1;transform:scale(1)}}
+</style>
+</head>
+<body>
+<?!= include_('Login') ?>
+<div id="app"></div>
+<div id="modal"></div>
+<div id="toast"></div>
+<div id="carga" role="status" aria-live="polite"></div>
+<script>
+'use strict';
+var S = { sess: null, panel: null, vista: null, tab: 'rutas', ruta: null, det: null, filtro: 'todas', busq: '', target: null,
+          rep: null, repFecha: '', personal: null, busqP: '', transp: null, sonido: true, visto: null, busy: false, ac: null };
+
+/* ---------- utilidades ---------- */
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; }); }
+function $(id){ return document.getElementById(id); }
+function norm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''); }
+function toast(msg, err){ var t=$('toast'); t.textContent=msg; t.className=err?'err':''; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(function(){t.style.display='none';}, err?6000:3200); }
+function call(fn){
+  var args = Array.prototype.slice.call(arguments,1);
+  if (fn !== 'login') args.unshift(S.sess && S.sess.token);
+  return new Promise(function(res, rej){
+    var r = google.script.run.withSuccessHandler(res).withFailureHandler(function(e){ rej(e); });
+    r[fn].apply(r, args);
+  }).catch(function(e){
+    var m = (e && e.message) || String(e);
+    if (m.indexOf('SESION') >= 0) { salirLocal(); toast('Tu sesión venció. Ingresa de nuevo.', true); }
+    throw new Error(m.replace(/^Error:\s*/, ''));
+  });
+}
+function act(p, okMsg){ // ejecuta una acción con bloqueo anti doble clic
+  if (S.busy) return Promise.resolve();
+  S.busy = true;
+  return p.then(function(r){ if (okMsg) toast(okMsg); return r; }).catch(function(e){ toast(e.message, true); }).then(function(r){ S.busy = false; return r; });
+}
+/* ---------- acciones instantáneas: se pinta el cambio al tocar y se confirma con el servidor en segundo plano ---------- */
+function ahoraHms(){ return new Date().toTimeString().slice(0,8); }
+function sigVista(v){ return v.ar.filter(function(a){ return a.marca==='F'; }).map(function(a){ return a.dni; }).sort().join(',')+'|'+v.ar.length; }
+function recalcVista(v){
+  var pres = v.ar.filter(function(a){ return a.marca==='P'; }).length;
+  v.presentes = pres; v.faltan = Math.max(0, v.req - pres);
+  v.completa = v.resp.marca==='P' && v.faltan===0;
+  v.faltaReal = v.faltan>0 && v.ar.every(function(a){ return a.marca; });
+  if (v.sol && !(v.faltaReal && v.sol.n===v.faltan && v.sol.sig===sigVista(v))) v.sol = null;
+  var hayFalta = v.resp.marca==='F' || v.ar.some(function(a){ return a.marca==='F'; });
+  var todos = !!v.resp.marca && v.ar.every(function(a){ return a.marca; });
+  var algo = !!v.resp.marca || v.ar.some(function(a){ return a.marca; });
+  if (v.ini) v.estado = 'EN_RUTA';
+  else if (v.final) v.estado = 'LISTA';
+  else if (hayFalta || (todos && !v.completa) || (v.ar.length < v.req && todos)) v.estado = 'INCOMPLETA';
+  else if (algo || v.estado === 'MARCANDO') v.estado = 'MARCANDO';
+  else v.estado = 'ESPERANDO';
+}
+function marcaLocal(v, dni, val){
+  if (v.resp.dni === dni) v.resp.marca = val;
+  else v.ar.forEach(function(a){ if (a.dni === dni) a.marca = val; });
+  recalcVista(v);
+}
+function instTransp(local, llamada, okMsg){
+  var vs = S.vista && S.vista.vista; if (!vs) return;
+  local(vs);
+  S.vistaJson = JSON.stringify(S.vista); $('app').innerHTML = transpHTML();
+  S.pend = (S.pend || 0) + 1;
+  llamada().then(function(x){ S.pend--; if (S.pend === 0) aplicarVista(x); if (okMsg) toast(okMsg); })
+    .catch(function(e){ S.pend--; toast(e.message, true); if (S.pend === 0) { S.vistaJson = ''; refrescarVista(); } });
+}
+function instAdmin(local, llamada){
+  var v = S.det && S.det.vista, ruta = S.ruta; if (!v) return;
+  local(v); pintarDetalle(false);
+  S.pend = (S.pend || 0) + 1;
+  llamada().then(function(x){ S.pend--; if (S.pend === 0 && S.ruta === ruta) { S.det = x; pintarDetalle(false); refrescarPanel(false, true); } })
+    .catch(function(e){ S.pend--; toast(e.message, true); if (S.pend === 0 && S.ruta === ruta) call('detalleRuta', ruta).then(function(x){ S.det = x; pintarDetalle(false); }); });
+}
+function modal(html){ var m=$('modal'); m.innerHTML='<div class="box">'+html+'</div>'; m.style.display='flex'; }
+function cerrar(){ $('modal').style.display='none'; $('modal').innerHTML=''; }
+function ask(titulo, texto, ok){
+  return new Promise(function(res){
+    modal('<h2 style="font-size:19px">'+esc(titulo)+'</h2><p>'+esc(texto)+'</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-a="no">Cancelar</button><button class="btn p" data-a="si">'+esc(ok||'Aceptar')+'</button></div>');
+    ask.fn = function(v){ cerrar(); res(v); };
+  });
+}
+function guardarSesion(){ try{ if(S.sess) localStorage.setItem('ar_sess', JSON.stringify(S.sess)); else localStorage.removeItem('ar_sess'); }catch(e){} }
+function beep(){
+  if (!S.sonido) return;
+  try{
+    var a = S.ac || (S.ac = new (window.AudioContext||window.webkitAudioContext)());
+    if (a.state === 'suspended') a.resume();
+    [880,1175].forEach(function(f,i){ var o=a.createOscillator(), g=a.createGain(); o.frequency.value=f; o.connect(g); g.connect(a.destination);
+      var t=a.currentTime+i*0.2; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.3,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+0.17); o.start(t); o.stop(t+0.18); });
+  }catch(e){}
+}
+var ESTADO = { ESPERANDO:'Esperando', MARCANDO:'Marcando', INCOMPLETA:'Incompleta', LISTA:'Listo para salir', EN_RUTA:'En ruta' };
+function hhmm(h){ return h ? String(h).slice(0,5) : ''; }
+function fechaLarga(f){ if(!f) return ''; var p=f.split('-'); var d=new Date(+p[0], +p[1]-1, +p[2]); return d.toLocaleDateString('es-PE',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); }
+
+/* ---------- sesión / arranque ---------- */
+function salirLocal(){ cargando(null); clearTimeout(S.timer); S.sess=null; S.panel=null; S.vista=null; S.ruta=null; S.det=null; S.visto=null; guardarSesion(); document.title='AsignacionRuta'; render(); }
+function arrancar(){
+  try{ var s=localStorage.getItem('ar_sess'); if(s) S.sess=JSON.parse(s); }catch(e){}
+  render();
+  if (S.sess) iniciarSesionUI();
+}
+function iniciarSesionUI(){
+  clearTimeout(S.timer); S.ver = null; S.fallas = 0; S.chk = false; S.ultFull = Date.now();
+  if (S.sess.rol === 'ADMIN') { if (!S.panel) cargando('Cargando el panel…'); refrescarPanel(true).then(function(){ cargando(null); }); }
+  else if (!S.vista) { cargando('Preparando tu ruta…'); refrescarVista(); }   // se oculta al llegar la ruta (aplicarVista)
+  else cargando(null);
+  vivoProg((VIVO[S.sess.rol] || VIVO.TRANSPORTE).cada);
+}
+/* ---------- pantalla de carga (camión en ruta) ---------- */
+function cargando(txt){
+  var c = $('carga'); if (!c) return;
+  clearTimeout(cargando.t); clearTimeout(cargando.max);
+  if (!txt) { c.classList.remove('on'); return; }
+  if (!c.innerHTML) c.innerHTML = '<div class="cg-via"><span class="cg-pin"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.3"/></svg></span><span class="cg-cam">'+ICM.camion+'</span></div><div class="cg-t" id="cgT"></div><div class="cg-d" aria-hidden="true"><i></i><i></i><i></i></div>';
+  $('cgT').textContent = txt;
+  if (!c.classList.contains('on')) cargando.t = setTimeout(function(){ c.classList.add('on'); }, 120);   // si responde al instante, no parpadea
+  cargando.max = setTimeout(function(){ c.classList.remove('on'); }, 25000);   // nunca se queda pegada
+}
+/* ---------- actualización rápida ----------
+   Cada 3 s (administrador) o 4 s (transportista) se pregunta al servidor solo si hubo cambios: es una consulta
+   liviana que no lee las hojas. Los datos completos se descargan solo cuando algo cambió, al volver a la app,
+   o como respaldo cada cierto tiempo. Con la app en segundo plano no consulta (ahorra batería y cuota). */
+var VIVO = { ADMIN: { cada: 3000, resp: 60000 }, TRANSPORTE: { cada: 4000, resp: 300000 } };
+function vivoProg(ms){ clearTimeout(S.timer); S.timer = setTimeout(function(){ vivoTick(false); }, ms + Math.floor(Math.random()*600)); }
+function vivoTick(forzar){
+  if (!S.sess) return;
+  var cf = VIVO[S.sess.rol] || VIVO.TRANSPORTE;
+  if (document.hidden || S.chk || S.busy || S.pend > 0) return vivoProg(cf.cada);
+  if (forzar && Date.now() - (S.ultFull||0) < 2500) forzar = false;   // evita doble descarga seguida
+  S.chk = true; S.errRef = false;
+  var completo = function(){ S.ultFull = Date.now(); return S.sess.rol === 'ADMIN' ? refrescarPanel(false) : refrescarVista(); };
+  var p = (forzar || Date.now() - (S.ultFull||0) > cf.resp) ? Promise.resolve(null) : call('version');
+  p.then(function(v){
+    if (v !== null && v === S.ver) return;
+    if (v !== null) S.ver = v;
+    return completo();
+  }).then(function(){ return !S.errRef; }, function(){ return false; }).then(function(ok){
+    S.chk = false;
+    if (!S.sess) return;
+    S.fallas = ok ? 0 : Math.min((S.fallas||0) + 1, 4);   // si el servidor está ocupado, espera más (6 s, 12 s… máx. 48 s)
+    vivoProg(cf.cada * Math.pow(2, S.fallas));
+  });
+}
+document.addEventListener('toggle', function(ev){ var d = ev.target; if (d && d.id === 'dNotas') { S.notasAb = d.open ? (S.ruta || '') : null; var x = d.querySelector('.dnv'); if (x) x.firstChild.nodeValue = d.open ? 'Ocultar' : 'Ver detalles'; } }, true);
+function vivoYa(){ if (S.sess && !document.hidden) { clearTimeout(S.timer); vivoTick(true); } }
+document.addEventListener('visibilitychange', vivoYa);
+window.addEventListener('online', vivoYa);
+window.addEventListener('pageshow', function(e){ if (e.persisted) vivoYa(); });
+function render(){
+  if (!S.sess) { $('app').innerHTML = loginHTML(); if (window.innerWidth > 860 && $('lc')) $('lc').focus(); return; }
+  if (S.sess.rol === 'ADMIN') { $('app').innerHTML = adminShell(); pintarAdmin(); }
+  else $('app').innerHTML = transpHTML();
+}
+
+/* ---------- login ---------- */
+function loginHTML(){ return document.getElementById('tplLogin').innerHTML; }
+document.addEventListener('submit', function(ev){
+  if (ev.target.id !== 'fLogin') return;
+  ev.preventDefault();
+  try{ S.ac = S.ac || new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
+  cargando('Verificando acceso…');
+  act(call('login', $('lc').value, $('lk').value).then(function(r){ var ini = r.inicio; delete r.inicio; S.sess = r; guardarSesion(); S.tab='rutas'; if (ini) { S.vista = ini; S.vistaJson = JSON.stringify(ini); } render(); iniciarSesionUI(); })).then(function(){ if (!S.sess) cargando(null); });
+});
+
+/* ---------- transportista ---------- */
+function refrescarVista(){
+  if (!S.sess || S.sess.rol !== 'TRANSPORTE' || S.busy || S.pend > 0) return;
+  return call('miRuta').then(function(r){ if (S.pend > 0) return; aplicarVista(r); }).catch(function(e){ S.ver = null; S.errRef = true; if (!S.vista) { cargando(null); toast(e.message, true); } });
+}
+function aplicarVista(r){
+  cargando(null);
+  var nuevo = JSON.stringify(r);
+  if (S.vistaJson === nuevo) return;
+  S.vistaJson = nuevo; S.vista = r; $('app').innerHTML = transpHTML();
+}
+var IMG_CAMION = 'data:image/webp;base64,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';
+function fechaCap(f){ var t = fechaLarga(f); return t.charAt(0).toUpperCase() + t.slice(1); }
+function transpHTML(){
+  var d = S.vista;
+  var head = function(sub){
+    var nom = (d && d.vista && d.vista.resp.nombre) || (S.sess && S.sess.nombre) || '';
+    var placa = (d && d.vista && d.vista.placa) || '';
+    var ini = nom.split(/\s+/).filter(Boolean).slice(0,2).map(function(w){ return w.charAt(0); }).join('') || 'TR';
+    return '<div class="hdr" style="flex-direction:column;align-items:stretch;gap:2px;padding:14px 20px;position:relative;border-bottom:0"><button class="mb" data-a="tmenu" aria-label="Abrir menú" style="position:absolute;top:10px;right:12px"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 7h14M9.5 12h9.5M5 17h14M5 12h.01"/></svg></i>Menú</button><div style="display:flex;align-items:center;gap:10px;margin-left:-20px;padding-right:56px"><img src="'+IMG_CAMION+'" alt="" style="width:112px;height:auto;flex:none;display:block"><div style="min-width:0"><div style="font-size:34px;font-weight:700;line-height:1.15">'+esc(S.sess.codigo)+'</div>'+sub+'</div></div>'+
+    '<div id="drw" class="noprint der'+(S.tmenu?' on':'')+'"><div class="bk" data-a="menucerrar"></div><div class="pn"><div class="ph"><div class="av0">'+esc(ini)+'</div><div class="dt"><b>'+esc(nom)+'</b><small>'+esc(S.sess.codigo)+'</small>'+(placa ? '<small>Placa: '+esc(placa)+'</small>' : '')+'</div><button class="px" data-a="menucerrar" aria-label="Cerrar menú">&times;</button></div><nav></nav><div class="pf"><button class="it out" data-a="salir">'+IC.salir+'<span class="t">Cerrar sesión</span></button></div></div></div></div>'+
+    '<div style="background:var(--tl);color:var(--az);font-size:14px;font-weight:700;text-align:center;padding:6px 12px;display:flex;align-items:center;justify-content:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg>'+(d && d.fecha ? esc(fechaCap(d.fecha)) : 'Cargando…')+'</div>'; };
+  if (!d) return head('<div>'+esc((S.sess && S.sess.nombre) || '')+'</div><small>Cargando…</small>');
+  if (d.noProgramada) return head('<div>'+esc((S.sess && S.sess.nombre) || '')+'</div>')+'<div class="wrap"><div class="col1"><div class="card" style="text-align:center;padding:26px 16px"><div style="font-size:18px;font-weight:700;color:var(--az);margin-bottom:6px">Hoy no tienes ruta</div><div class="muted" style="font-size:15px">'+esc(d.mensaje)+'</div></div></div></div>';
+  var v = d.vista;
+  var sub = '<div>'+esc(v.resp.nombre)+'</div>';
+  var bloq = v.bloqueada;
+  var VOL = '<svg width="28" height="28" viewBox="0 0 24 24" style="display:block;width:28px;height:28px" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2.2"/><path d="M12 14.2v7.3M9.9 11.4 2.8 9.6M14.1 11.4l7.1-1.8"/></svg>';
+  var inic = function(n){ return String(n||'').split(/\s+/).filter(Boolean).slice(0,2).map(function(w){ return w.charAt(0); }).join(''); };
+  var fila = function(rot, nom, dni, marca, esResp){
+    return '<div class="card cola '+(esResp?'rs':'ax')+'"><div class="avt">'+(esResp ? VOL : esc(inic(nom)))+'</div><div class="cx"><div class="rot">'+rot+'</div><div style="font-size:16px;font-weight:600;margin:2px 0 10px">'+esc(nom)+'</div>'+
+    '<div class="pr"><button class="p'+(marca==='P'?' on':'')+'" data-a="marca" data-d="'+esc(dni)+'" data-v="'+(marca==='P'?'':'P')+'"'+(bloq?' disabled':'')+'>Presente</button>'+
+    '<button class="f'+(marca==='F'?' on':'')+'" data-a="marca" data-d="'+esc(dni)+'" data-v="'+(marca==='F'?'':'F')+'"'+(bloq?' disabled':'')+'>Falta</button></div></div></div>';
+  };
+  var total = 1 + v.req, pres = (v.resp.marca==='P'?1:0) + v.presentes;
+  var h = head(sub) + '<div style="padding:16px;max-width:560px;margin:0 auto">';
+  h += '<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px"><h2 style="font-size:16px">Marcar asistencia</h2><span style="font-weight:700;color:'+(v.completa?'var(--vd)':'var(--am)')+'">'+pres+' de '+total+' presentes</span></div>';
+  if (!bloq) h += '<button class="btn" data-a="todos" style="width:100%;margin-bottom:10px">Marcar a todos presentes</button>';
+  // Misma lista compacta que ve el administrador: P | F a la derecha (sin menú ⋮: asignar o quitar personal es solo del admin)
+  var tg = function(dni, m){ return '<span class="dtog"><button class="'+(m==='P'?'p':'')+'" data-a="marca" data-d="'+esc(dni)+'" data-v="'+(m==='P'?'':'P')+'"'+(bloq?' disabled':'')+' aria-label="Presente" title="Presente">P</button><button class="'+(m==='F'?'f':'')+'" data-a="marca" data-d="'+esc(dni)+'" data-v="'+(m==='F'?'':'F')+'"'+(bloq?' disabled':'')+' aria-label="Falta" title="Falta">F</button></span>'; };
+  h += '<div class="dlist tlist"><div class="dli dresp"><span class="rvav rvcd">'+ICM.volante+'</span><div class="dnm"><small class="tres">CONDUCTOR RESPONSABLE'+(v.resp.reemplazo?' | REEMPLAZO':'')+'</small><b>'+esc(v.resp.nombre)+'</b></div>'+tg(v.resp.dni, v.resp.marca)+'</div>';
+  h += '<div class="dsub"><span>AUXILIARES</span><span style="color:var(--vd)">'+v.presentes+' de '+v.req+' presentes</span></div>';
+  v.ar.forEach(function(a){ h += '<div class="dli"><span class="rvav"'+(a.habitual?'':' style="background:#EEEDFE;color:#534AB7"')+'>'+esc(inic(a.nombre))+'</span><div class="dnm"><b>'+esc(a.nombre)+(a.habitual?'':'<span class="rtag">reserva</span>')+'</b></div>'+tg(a.dni, a.marca)+'</div>'; });
+  for (var i=0;i<v.vacantes;i++) h += '<div class="dli"><span class="rvav" style="background:#fff;border:1.5px dashed #C62828;color:#C62828">+</span><div class="dnm"><b style="color:var(--rj)">Vacante</b><small>El administrador asigna el personal</small></div></div>';
+  h += '</div><div style="height:10px"></div>';
+  if (v.ini) h += '<div class="ban" style="background:#D5F3FB;color:#006B87"><b>La ruta salió a las '+hhmm(v.ini)+'.</b> Ya no se puede modificar.</div>';
+  else if (v.final) h += '<div class="ban" style="background:var(--vdbg);color:var(--vd)"><b>Asistencia enviada a las '+hhmm(v.final)+'.</b> Esperando que el administrador confirme la salida. Solo él puede modificarla.</div>';
+  else if (!v.completa) {
+    var motivo = v.resp.marca !== 'P' ? 'Falta confirmar al responsable.' : (v.faltan > 0 ? 'Faltan '+v.faltan+' auxiliar(es). No puedes finalizar hasta completar el personal. Avisa al administrador: él asigna el reemplazo.' : '');
+    if (motivo) h += '<div class="ban" style="background:var(--ambg);border:1px solid #E5B25A;color:#5C3A00">'+motivo+'</div>';
+  }
+  if (v.faltaReal && !v.final && !v.ini) {
+    if (v.sol) h += '<div class="ban" style="background:var(--vdbg);color:var(--vd)"><b>Solicitud enviada a las '+hhmm(v.sol.hora)+'.</b> El administrador ya la recibió y asignará el reemplazo.</div>';
+    else h += '<button class="btn w" data-a="solic" style="width:100%;height:52px;font-size:16px;font-weight:700;margin-bottom:10px">Solicitar '+v.faltan+(v.faltan===1?' AR':' AR')+' al administrador</button>';
+  }
+  h += '<button class="btn p" data-a="final" style="width:100%;height:54px;font-size:16px;font-weight:700"'+((v.completa && !bloq)?'':' disabled')+'>Finalizar asistencia</button></div>';
+  return h;
+}
+
+/* ---------- administrador: carcasa ---------- */
+var IC = {
+  rutas:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a1.7 1.7 0 1 0 0-.01M17 19a1.7 1.7 0 1 0 0-.01"/></svg>',
+  reporte:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/></svg>',
+  personal:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.5 3.2-5.5 6.5-5.5s5.9 2 6.5 5.5M16 4.5a3.3 3.3 0 0 1 0 6.3M18 14.8c2 .6 3.2 2.3 3.5 5.2"/></svg>',
+  transportes:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></svg>',
+  reserva:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-4 3.3-6 7-6s6.4 2 7 6M17.5 3.5l1.5 1.5 3-3"/></svg>',
+  avisos:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>',
+  faltas:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.5 3.2-5.5 6.5-5.5 1.4 0 2.6.3 3.6.9M16 15l5 5M21 15l-5 5"/></svg>',
+  salir:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H5v16h5M9 12h11M16 8l4 4-4 4"/></svg>'
+};
+var SECC = [['rutas','Rutas de hoy'],['avisos','Notificaciones'],['reserva','Reserva de personal disponible'],['faltas','Faltas del día'],['reporte','Reporte'],['personal','Personal'],['transportes','Transportes y claves']];
+function adminShell(){
+  return '<div class="hdr" style="border-bottom:0;flex-wrap:nowrap"><div style="display:flex;align-items:center;gap:12px;min-width:0"><button class="mb" data-a="menu" aria-label="Abrir menú"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 7h14M5 12h9.5M5 17h14M19 12h.01"/></svg></i>Menú</button><div style="min-width:0"><h1 style="font-size:20px">Administración</h1><small id="hFecha"></small></div></div><div style="display:flex;gap:10px;align-items:center;margin-left:auto">'+
+  '<button class="hib" data-a="sonido" id="bSon"></button><button class="hib" id="bNuevos" data-a="veravisos"></button></div></div>'+
+  '<div class="noprint" style="background:var(--tl);color:var(--az);font-size:14px;font-weight:700;text-align:center;padding:6px 12px;display:flex;align-items:center;justify-content:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg><span id="hDia">Cargando…</span></div>'+
+  '<div class="sec noprint" id="secBar"></div><div id="main"></div>'+
+  '<div id="drw" class="noprint"><div class="bk" data-a="menucerrar"></div><div class="pn"><div class="ph"><div class="av0">AD</div><div><b>Administrador</b><small id="drwUser"></small></div><button class="px" data-a="menucerrar" aria-label="Cerrar menú">&times;</button></div><nav id="drwNav"></nav><div class="pf"><button class="it out" data-a="salir">'+IC.salir+'<span class="t">Cerrar sesión</span></button></div></div></div>';
+}
+function menuPintar(){
+  if (!$('drwNav')) return;
+  var c = (S.panel && S.panel.cuenta) || {}, nuevos = S.panel ? S.panel.nuevos : 0;
+  var num = { rutas: c.rutas, avisos: nuevos, reserva: S.panel ? S.panel.reserva.length : undefined, faltas: S.panel ? (S.panel.faltas||[]).filter(function(x){ return x.estado!=='LEVANTADA'; }).length : undefined, personal: c.personal, transportes: c.transportes };
+  var corto = { reserva: 'Reserva disponible' };
+  var GR = [['Operación del día', ['rutas','avisos','faltas','reserva']], ['Gestión', ['reporte','personal','transportes']]];
+  var nom = {}; SECC.forEach(function(t){ nom[t[0]] = t[1]; });
+  $('drwNav').innerHTML = GR.map(function(g){ return '<div class="gt">'+g[0]+'</div>' + g[1].map(function(k){
+    var n = num[k], cl = (k==='avisos' && n>0) ? ' r' : ((k==='faltas' && n>0) ? ' a' : '');
+    return '<button class="it'+(S.tab===k?' on':'')+'" data-a="tab" data-t="'+k+'">'+IC[k]+'<span class="t">'+(corto[k]||nom[k])+'</span>'+(n===undefined?'':'<span class="bg'+cl+'">'+n+'</span>')+'</button>';
+  }).join(''); }).join('');
+  var fd = (S.panel && S.panel.fecha) ? S.panel.fecha.split('-') : null;
+  $('drwUser').textContent = (S.sess ? S.sess.codigo : '') + (fd ? ' | ' + DIAS[new Date(+fd[0], +fd[1]-1, +fd[2]).getDay()].slice(0,3).toLowerCase() + ' ' + fd[2] + '/' + fd[1] : '');
+  var sb = $('secBar'); if (sb) sb.textContent = S.tab==='reporte' ? 'Reporte de personal asignado' : S.tab==='personal' ? 'Gestionar personal' : (SECC.filter(function(t){ return t[0]===S.tab; })[0] || ['',''])[1];
+}
+function menuAbrir(on){ var d = $('drw'); if (!d) return; d.classList.toggle('on', !!on); }
+function pintarAdmin(){
+  if (!$('main')) return;
+  cabecera();
+  if (S.tab==='rutas') { if (S.ruta) pintarDetalle(true); else pintarRutas(true); }
+  else if (S.tab==='reserva') pintarReserva();
+  else if (S.tab==='avisos') pintarAvisosSec();
+  else if (S.tab==='faltas') pintarFaltas();
+  else if (S.tab==='reporte') pintarReporte();
+  else if (S.tab==='personal') pintarPersonal();
+  else pintarTransportes();
+}
+function cabecera(){
+  var p = S.panel; if (!$('hFecha')) return;
+  $('hFecha').textContent = 'Usuario: ' + S.sess.codigo;
+  if ($('hDia') && p) $('hDia').textContent = fechaCap(p.fecha);
+  var bs = $('bSon'); bs.innerHTML = S.sonido ? ICM.son : ICM.sinson; bs.title = S.sonido ? 'Sonido activado (toca para apagar)' : 'Sonido apagado (toca para activar)'; bs.setAttribute('aria-label', bs.title);
+  var n = p ? p.nuevos : 0, bn = $('bNuevos');
+  bn.innerHTML = ICM.campana + (n ? '<span class="hbd">'+(n>99?'99+':n)+'</span>' : ''); bn.title = n + (n===1 ? ' aviso nuevo' : ' avisos nuevos') + ' (toca para verlos)'; bn.setAttribute('aria-label', bn.title);
+  document.title = (n ? '('+n+') ' : '') + 'AsignacionRuta';
+  menuPintar();
+}
+function refrescarPanel(primera, sinDetalle){
+  if (!S.sess || S.sess.rol !== 'ADMIN') return Promise.resolve();
+  return call('panel').then(function(p){
+    var nuevoAviso = S.visto !== null && p.ultimoAviso > S.visto;
+    var hay = false;
+    if (nuevoAviso) p.avisos.forEach(function(a){ if (a.id > S.visto && !a.leido && a.tipo !== 'INFO') hay = true; });
+    S.visto = p.ultimoAviso;
+    S.panel = p;
+    if (hay) { beep(); toast('Nuevo aviso en el panel'); }
+    cabecera();
+    if (S.tab==='reserva') pintarReserva();
+    if (S.tab==='faltas') pintarFaltas();
+    if (S.tab==='avisos') pintarAvisos();
+    if (S.tab==='rutas' && !S.ruta) pintarRutas(primera);
+    if (S.tab==='rutas' && S.ruta && !sinDetalle) {
+      if (S.busy || S.pend > 0 || $('modal').innerHTML) { S.ver = null; return; }   // el detalle se actualiza en la siguiente consulta
+      return call('detalleRuta', S.ruta).then(function(d){ if (S.pend > 0) { S.ver = null; return; } S.det=d; pintarDetalle(false); });
+    }
+  }).catch(function(e){ S.ver = null; S.errRef = true; if (primera) toast(e.message, true); });
+}
+
+/* ---------- administrador: rutas ---------- */
+function cfgBanner(){
+  var l = (S.panel && S.panel.config) || []; if (!l.length) return '';
+  return '<div class="ban" style="background:var(--ambg);border:1px solid #E5B25A;color:#5C3A00"><b>Revisa la hoja Personal del Sheet:</b><ul style="margin:6px 0 0 18px;padding:0">'+l.map(function(t){ return '<li>'+esc(t)+'</li>'; }).join('')+'</ul></div>';
+}
+function progBanner(p){
+  var g = p.prog; if (!g) return '';
+  var btn = '<button class="btn s" data-a="relee" style="margin-left:8px">Volver a buscar</button>';
+  var h = '';
+  if (!g.ok) {
+    if (g.permiso) h += '<div class="ban" style="background:#FDECEA;border:1px solid #E5A6A0;color:#7A1F17"><b>Falta el permiso para leer Drive.</b> En el editor de Apps Script ejecuta la función <b>probarDocumento</b>, acepta el permiso y publica una nueva versión. '+btn+'</div>';
+    else if (g.sinDoc) h += '<div class="ban" style="background:var(--ambg);border:1px solid #E5B25A;color:#5C3A00"><b>No hay programación para hoy.</b> No encontré <b>'+esc(g.archivo)+'</b> en la carpeta RESPALDO DE FACTURACION, por eso no se muestra ningún transporte (los domingos y días sin reparto es lo normal). Última búsqueda: '+esc(g.leido||'')+'. '+btn+'</div>';
+    else h += '<div class="ban" style="background:#FDECEA;border:1px solid #E5A6A0;color:#7A1F17"><b>No se pudo cargar la programación.</b> '+esc(g.error)+' '+btn+'</div>';
+  } else {
+    if (g.aviso) h += '<div class="ban" style="background:var(--ambg);border:1px solid #E5B25A;color:#5C3A00">'+esc(g.aviso)+'</div>';
+  }
+  h += cfgBanner();
+  if (g.sinRegistrar && g.sinRegistrar.length) h += '<div class="ban" style="background:var(--ambg);border:1px solid #E5B25A;color:#5C3A00"><b>Figuran en el documento pero no tienen transporte creado:</b> '+g.sinRegistrar.map(function(x){ return esc(x.codigo)+' ('+esc(x.nombre)+(x.placa?' | '+esc(x.placa):'')+')'; }).join(', ')+'. Créalos en «Transportes y claves» para que aparezcan en el tablero.</div>';
+  return h;
+}
+function pintarRutas(todo){
+  var p = S.panel; if (!p || !$('main')) return;
+  if (todo || !$('colRutas')) {
+    $('main').innerHTML = '<div class="wrap"><div class="col1"><div id="progBan"></div><div class="card psbar" style="max-width:none;margin:0 0 10px"><label for="br" style="margin-top:0">Buscar</label>'+buscador('br', S.busqR, 'Código, placa, conductor o auxiliar')+'<div style="display:none"></div></div><div class="rfil" id="chips"></div><div class="grid" id="colRutas"></div>'+
+    '<div class="rvnota">'+ICM.info+'<span>Al pulsar <b style="color:var(--vd)">INICIAR RUTA</b> se guarda en el Excel: fecha, hora, código de transporte, responsable y el nombre de cada auxiliar. Si faltan AR, se pide tu autorización.</span></div></div>'+
+    '<div class="col2 colAvisos">'+avisosCard()+
+    '</div></div>';
+  }
+  var cnt = {todas: p.rutas.length}; p.rutas.forEach(function(r){ cnt[r.estado] = (cnt[r.estado]||0)+1; });
+  var CH = [['todas','Todas',ICM.camion22,''],['LISTA','Listos',ICM.check22,'#0B6E58'],['INCOMPLETA','Incompletas',ICM.alerta,'#A32D2D'],['MARCANDO','Marcando',ICM.lapiz,'#185FA5'],['ESPERANDO','Esperando',ICM.reloj,'#5A6A74'],['EN_RUTA','En ruta',ICM.ruta,'#006B87']];
+  $('chips').innerHTML = CH.map(function(c){ var n = cnt[c[0]]||0; return '<button type="button" class="psf'+(S.filtro===c[0]?' on':'')+'" data-a="filtro" data-f="'+c[0]+'" title="'+c[1]+'" aria-label="'+c[1]+' ('+n+')" aria-pressed="'+(S.filtro===c[0])+'"><span class="psft"><span style="color:'+(c[3]||'inherit')+'">'+c[2]+'</span><span>'+n+'</span></span><small class="psl">'+c[1]+'</small></button>'; }).join('');
+  var qr = norm(S.busqR||'').split(/\s+/).filter(Boolean);
+  var rs = p.rutas.filter(function(r){ return S.filtro==='todas' || r.estado===S.filtro; }).filter(function(r){
+    if (!qr.length) return true;
+    var n = norm(r.ruta+' '+(r.placa||'')+' '+r.resp.nombre+' '+r.ar.map(function(a){ return a.nombre; }).join(' '));
+    return qr.every(function(w){ return n.indexOf(w) >= 0; }); });
+  bsqCount('br', rs.length);
+  $('colRutas').innerHTML = rs.map(cardRuta).join('') || '<div class="muted">'+(p.rutas.length ? (qr.length ? 'Ninguna ruta coincide con la búsqueda.' : 'No hay rutas en este estado.') : 'Sin transportes programados.')+'</div>';
+  $('progBan').innerHTML = progBanner(p);
+  pintarAvisos();
+}
+/** Notificaciones: ícono y color por tipo, texto corto, nuevas y anteriores, acción directa. */
+/** Buscador con halo verde al escribir, contador de resultados y x para limpiar. */
+function buscador(id, val, ph){
+  val = val || '';
+  return '<div class="bsq'+(val?' lleno':'')+'"><span class="bsqi">'+ICM.lupa+'</span><input type="text" id="'+id+'" placeholder="'+esc(ph)+'" value="'+esc(val)+'" autocomplete="off" aria-label="'+esc(ph)+'">'+
+    '<span class="bsqc"><span class="bsqn" id="'+id+'_n"></span><span class="bsqs"></span><button type="button" class="bsqx" data-a="limpiar" data-v="'+id+'" aria-label="Limpiar búsqueda" title="Limpiar">'+ICM.equis+'</button></span></div>';
+}
+function bsqCount(id, n){ var e = $(id+'_n'); if (e) e.textContent = n + (n===1 ? ' resultado' : ' resultados'); }
+function avisosCard(){ return '<div class="card" id="secAvisos" style="padding:0;scroll-margin-top:10px"><div class="nhd">'+ICM.campana+'<h3>Notificaciones</h3><span class="nbd" id="avN"></span><button class="nlk" data-a="leidos">'+ICM.dobleCheck+'Marcar leídas</button></div><div class="ntb" id="avTabs"></div><div id="colAv"></div></div>'; }
+function pintarAvisosSec(){ $('main').innerHTML = '<div class="repw avsec" style="max-width:760px;margin:0 auto">'+avisosCard()+'</div>'; pintarAvisos(); }
+function esMovil(){ return window.matchMedia && window.matchMedia('(max-width:720px)').matches; }
+function avisoInfo(a){
+  var rt = (S.panel.rutas || []).filter(function(x){ return x.ruta === a.ruta; })[0];
+  var t = a.texto || '', m;
+  if (a.tipo === 'FALTA') {
+    m = /falta (.+?)\. Requiere/.exec(t);
+    var pend = rt && rt.estado !== 'EN_RUTA' && rt.faltan > 0;
+    return { cls:'nf', ic:ICM.personaX, tt:a.ruta+' | faltó 1 AR', sub:(m ? m[1]+' | ' : '')+(pend ? 'requiere reemplazo' : 'atendida'), acc: pend && !a.leido ? '<button class="nab" style="background:#C62828;color:#fff" data-a="abrir" data-r="'+esc(a.ruta)+'">Asignar</button>' : '' };
+  }
+  if (a.tipo === 'SOLICITUD') {
+    m = /solicita (\d+) AR/.exec(t); var q = /\(falta: (.+)\)/.exec(t);
+    var pend2 = rt && rt.estado !== 'EN_RUTA' && rt.faltan > 0;
+    return { cls:'ns', ic:ICM.mano, tt:a.ruta+' | solicita '+(m ? m[1] : '')+' AR', sub:(q ? q[1]+' | ' : '')+(pend2 ? 'pendiente' : 'atendida'), acc: pend2 && !a.leido ? '<button class="nab" style="background:#534AB7;color:#fff" data-a="abrir" data-r="'+esc(a.ruta)+'">Asignar</button>' : '' };
+  }
+  if (a.tipo === 'LISTA') {
+    m = /finalizada por (\w+)/.exec(t);
+    var n = rt ? rt.ar.filter(function(x){ return x.marca !== 'F'; }).length : 0;
+    var lista = rt && rt.estado === 'LISTA';
+    return { cls:'nl', ic:ICM.check, tt:a.ruta+' | lista para salir', sub:(rt ? n+'/'+rt.req+' AR' : '')+(m ? (rt?' | ':'')+'finalizada por '+m[1] : (rt?' | ':'')+'finalizada por el transportista')+(rt && rt.estado==='EN_RUTA' ? ' | ya salió' : ''),
+      acc: lista && !a.leido ? '<button class="nab" style="background:#19CEA5;color:#1C2A33" data-a="iniciar" data-r="'+esc(a.ruta)+'"'+(rt.completa?'':' data-aut="1"')+'>'+(rt.completa?'Iniciar ruta':'Autorizar e iniciar')+'</button>' : '' };
+  }
+  m = /iniciada por (\w+)/.exec(t);
+  if (m) return { cls:'ni', ic:ICM.camionS, tt:a.ruta+' | inició ruta', sub:'por '+m[1], acc:'' };
+  m = /reabierta por (\w+)/.exec(t);
+  if (m) return { cls:'nr', ic:ICM.reabrir, tt:a.ruta+' | ruta reabierta', sub:'por '+m[1], acc:'' };
+  return { cls:'nr', ic:ICM.info, tt:a.ruta+' | aviso', sub:t, acc:'' };
+}
+function pintarAvisos(){
+  var p = S.panel; if (!p || !$('colAv')) return;
+  var F = { todas:function(){ return true; }, accion:function(a){ return a.tipo==='FALTA' || a.tipo==='SOLICITUD'; }, salidas:function(a){ return a.tipo==='LISTA' || /iniciada por/.test(a.texto||''); } };
+  var f = S.avFil || 'todas', l = p.avisos.filter(F[f]);
+  var nAcc = p.avisos.filter(function(a){ return !a.leido && F.accion(a); }).length;
+  $('avN').textContent = p.nuevos || ''; $('avN').style.display = p.nuevos ? '' : 'none';
+  $('avTabs').innerHTML = [['todas','Todas'],['accion','Requieren acción'+(nAcc?' '+nAcc:'')],['salidas','Salidas']].map(function(x){ return '<button class="ntab'+(f===x[0]?' on':'')+'" data-a="avfil" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join('');
+  var item = function(a){ var i = avisoInfo(a);
+    return '<div class="nit '+i.cls+(a.leido?' nold':' nnew')+'" data-a="abrir" data-r="'+esc(a.ruta)+'" data-id="'+a.id+'"><span class="nic">'+i.ic+'</span><div class="ntx"><div class="ntt">'+esc(i.tt)+'</div><div class="nsub">'+esc(i.sub)+'</div>'+(i.acc ? '<div class="nac">'+i.acc+'</div>' : '')+'</div><span class="nhr">'+esc(a.hora)+'</span></div>'; };
+  var nue = l.filter(function(a){ return !a.leido; }), ant = l.filter(function(a){ return a.leido; }).slice(0, 25);
+  $('colAv').innerHTML = !l.length ? '<div class="muted" style="padding:14px">'+(p.avisos.length ? 'Nada en este filtro.' : 'Sin avisos todavía.')+'</div>' :
+    (nue.length ? '<div class="ngh">NUEVAS</div>'+nue.map(item).join('') : '')+(ant.length ? '<div class="ngh">ANTERIORES</div>'+ant.map(item).join('') : '');
+}
+function cardRuta(r){
+  var n = r.ar.filter(function(x){ return x.marca !== 'F'; }).length, dif = n - r.req, salio = r.estado==='EN_RUTA', fin = salio || r.estado==='LISTA';
+  var ch = [];
+  if (salio) ch.push('<span class="rvch rcy">'+ICM.camionS+'Inició '+hhmm(r.ini)+'</span>');
+  if (fin && dif < 0) ch.push('<span class="rvch rvo">'+ICM.menos+n+'/'+r.req+' AR | '+(salio?'salió con ':'')+(-dif)+' menos</span>');
+  else if (dif > 0) ch.push('<span class="rvch rvq">'+ICM.masS+n+'/'+r.req+' AR | +'+dif+' adicional'+(dif>1?'es':'')+'</span>');
+  else ch.push('<span class="rvch rvs">'+n+'/'+r.req+' AR</span>');
+  if (salio && r.aut) ch.push('<span class="rvch rvo">Autorizó '+esc(r.aut)+'</span>');
+  if (r.estado==='LISTA') ch.push('<span class="rvch rgr">'+ICM.relojOk+'Finalizó '+hhmm(r.final)+'</span>');
+  else if (r.estado==='INCOMPLETA') ch.push(r.sol ? '<span class="rvch" style="background:#FCEBEB;color:#A32D2D">Solicita '+r.sol.n+' AR | '+hhmm(r.sol.hora)+'</span>' : '<span class="rvch" style="background:#FCEBEB;color:#A32D2D">'+(r.faltan>0 ? 'Faltan '+r.faltan+' AR' : 'Revisar marcas')+'</span>');
+  else if (r.estado==='MARCANDO') ch.push('<span class="rvch" style="background:#E6F1FB;color:#185FA5">Marcando</span>');
+  else if (r.estado==='ESPERANDO') ch.push('<span class="rvch rvs">Aún no ingresa</span>');
+  var ed = '<button class="ibtn rcib" data-a="abrir" data-r="'+esc(r.ruta)+'" title="Ver y editar personal" aria-label="Ver y editar personal de la ruta '+esc(r.ruta)+'">'+ICM.lapiz+'</button>';
+  var b = r.estado==='LISTA' ? (r.completa ? '<button class="btn g rcgo" data-a="iniciar" data-r="'+esc(r.ruta)+'">'+ICM.camion+'INICIAR RUTA</button>'
+                                            : '<button class="btn w rcgo" data-a="iniciar" data-r="'+esc(r.ruta)+'" data-aut="1" title="Autorizar salida incompleta e iniciar la ruta">'+ICM.alerta+'<span>Autorizar salida</span></button>')+ed :
+          salio ? '<button class="btn rcgo" data-a="abrir" data-r="'+esc(r.ruta)+'">Ver detalle</button>' :
+          '<button class="btn rcgo'+(r.estado==='INCOMPLETA'?' w':'')+'" data-a="abrir" data-r="'+esc(r.ruta)+'">'+(r.estado==='INCOMPLETA'?'Intervenir y asignar':'Entrar a la ruta')+'</button>';
+  return '<div class="card rcard rc-'+r.estado+'"><div class="rch" style="padding:0"><span class="rcod">'+esc(r.ruta)+'</span>'+(r.placa ? '<span class="rpl">'+esc(r.placa)+'</span>' : '')+'<span class="pill st-'+r.estado+' rest">'+ESTADO[r.estado]+'</span></div>'+
+    '<div class="rcres">'+ICM.volante+'<span>'+esc(r.resp.nombre)+'</span>'+(r.resp.reemplazo?'<span class="rtag">reemplazo</span>':'')+'</div>'+
+    '<div class="rvmt" style="margin-top:7px">'+ch.join('')+'</div><div class="rcbt">'+b+'</div></div>';
+}
+
+/* ---------- administrador: detalle de ruta ---------- */
+function pintarDetalle(todo){
+  if (!S.det) { $('main').innerHTML = '<div class="wrap">Cargando…</div>'; return; }
+  var v = S.det.vista;
+  if (todo || !$('dBody')) {
+    $('main').innerHTML = '<div class="wrap"><div class="col1"><div id="dBody"></div></div>'+
+    '<div class="col2 detres"><div class="card"><h3 style="font-size:16px">Reserva disponible</h3><div class="muted" id="dTarget" style="margin:4px 0 8px"></div>'+buscador('busq', S.busq, 'Buscar por nombre o apellido')+'<div id="resBox" style="margin-top:10px"></div></div></div></div>';
+  }
+  var bloq = !!v.ini;
+  var ini = function(n){ return String(n||'').split(/\s+/).filter(Boolean).slice(0,2).map(function(w){ return w.charAt(0); }).join(''); };
+  var tog = function(dni, m){ return '<span class="dtog"><button class="'+(m==='P'?'p':'')+'" data-a="amarca" data-d="'+esc(dni)+'" data-v="'+(m==='P'?'':'P')+'"'+(bloq?' disabled':'')+' aria-label="Presente" title="Presente">P</button><button class="'+(m==='F'?'f':'')+'" data-a="amarca" data-d="'+esc(dni)+'" data-v="'+(m==='F'?'':'F')+'"'+(bloq?' disabled':'')+' aria-label="Falta" title="Falta">F</button></span>'; };
+  var kb = function(tipo, dni){ return bloq ? '<span style="width:30px"></span>' : '<button class="dkb" data-a="dmenu" data-v="'+tipo+'" data-d="'+esc(dni||'')+'" aria-label="Más opciones">'+ICM.puntos+'</button>'; };
+  var h = '<div class="dtop"><button class="dbk" data-a="volver" aria-label="Volver al panel" title="Volver al panel">'+ICM.atras+'</button><span class="dcod">'+esc(v.ruta)+'</span>'+(v.placa ? '<span class="rpl">'+esc(v.placa)+'</span>' : '')+'<span class="pill st-'+v.estado+' dest">'+esc(ESTADO[v.estado])+'</span></div>';
+  if (v.docNombre) h += '<div class="dref">'+ICM.nota+'<span>Programación: '+esc(v.docNombre)+'</span></div>';
+  if (v.docDifiere) h += '<div class="ban" style="background:var(--ambg);border:1px solid #E5B25A;color:#5C3A00">El conductor del documento no coincide con el titular registrado para este código. Si cambió, actualízalo en la hoja Personal o en «Transportes y claves».</div>';
+  if (v.sol && !v.ini) h += '<div class="dban" style="background:#FDECEA;color:#7A1F17">'+ICM.alerta+'<span><b>Solicitó '+v.sol.n+' AR a las '+hhmm(v.sol.hora)+'.</b> Asígnalos desde la reserva.</span></div>';
+  if (v.estado==='EN_RUTA') h += '<div class="dban" style="background:#D5F3FB;color:#006B87">'+ICM.camion+'<span><b>En ruta desde las '+hhmm(v.ini)+'.</b>'+(v.aut?' Salida incompleta autorizada por '+esc(v.aut)+'.':'')+' Para modificar, reabre la ruta.</span></div>';
+  else if (v.estado==='LISTA') h += '<div class="dban" style="background:var(--vdbg);color:var(--vd)">'+ICM.check+'<span><b>Finalizada '+hhmm(v.final)+'</b> | '+v.presentes+' de '+v.req+' AR presentes'+(v.completa?'':'. <b>Faltan '+v.faltan+' AR:</b> requiere autorizar salida incompleta.')+'</span></div>';
+  else if (!v.completa) h += '<div class="dban" style="background:var(--ambg);color:#5C3A00">'+ICM.alerta+'<span>'+(v.resp.marca!=='P'?'<b>Responsable sin confirmar.</b> ':'')+(v.faltan>0?'<b>Faltan '+v.faltan+' de '+v.req+' AR.</b>':'')+'</span></div>';
+  h += '<div class="dlist">';
+  h += '<div class="dli dresp"><span class="rvav rvcd">'+ICM.volante+'</span><div class="dnm"><small>RESPONSABLE'+(v.resp.reemplazo?' | REEMPLAZO':'')+'</small><b>'+esc(v.resp.nombre)+'</b></div>'+tog(v.resp.dni, v.resp.marca)+kb('resp', v.resp.dni)+'</div>';
+  h += '<div class="dsub"><span>AUXILIARES</span><span style="color:var(--vd)">'+v.presentes+' de '+v.req+' presentes</span></div>';
+  v.ar.forEach(function(a){
+    h += '<div class="dli"><span class="rvav'+(a.habitual?'':' rv2')+'"'+(a.habitual?'':' style="background:#EEEDFE;color:#534AB7"')+'>'+esc(ini(a.nombre))+'</span><div class="dnm"><b>'+esc(a.nombre)+(a.habitual?'':'<span class="rtag">reserva</span>')+'</b></div>'+tog(a.dni, a.marca)+kb('ar', a.dni)+'</div>';
+    if (a.marca==='F' && !bloq) h += '<button class="dfal" data-a="dreserva" data-d="'+esc(a.dni)+'">'+ICM.cambio+'<span>Faltó: <b>Reemplazar</b></span></button>';
+  });
+  for (var i=0;i<v.vacantes;i++) h += '<button class="dli dvac" data-a="dreserva" data-d=""'+(bloq?' disabled':'')+'><span class="rvav" style="background:#fff;border:1px dashed #C62828;color:#C62828">+</span><div class="dnm"><b style="color:#C62828">Vacante</b><small>Toca para asignar a alguien de la reserva</small></div></button>';
+  h += '</div>';
+  if (!bloq && v.ar.length < v.max && !v.vacantes) h += '<button class="dadd" data-a="dreserva" data-d="">'+ICM.masPersona+'Agregar AR de la reserva</button>';
+  if (v.notas.length) h += '<details class="dnotas" id="dNotas"'+(S.notasAb===v.ruta?' open':'')+'><summary>'+ICM.nota+'<b>Cambios del día</b><span class="dnc">'+v.notas.length+'</span><span class="dnv">'+(S.notasAb===v.ruta?'Ocultar':'Ver detalles')+'</span></summary><div class="dnb">'+v.notas.map(function(n){ return '<div>'+esc(n)+'</div>'; }).join('')+'</div></details>';
+  // barra inferior: acción principal según el estado + "más"
+  var prim = '', mas = detMas(v);
+  if (v.ini) prim = '<button class="btn w dgo" data-a="reabrir">'+ICM.reabrir+'Reabrir ruta</button>';
+  else if (v.final) prim = v.completa ? '<button class="btn g dgo" data-a="iniciar" data-r="'+esc(v.ruta)+'">'+ICM.camion+'INICIAR RUTA</button>'
+                                      : '<button class="btn w dgo" data-a="iniciar" data-r="'+esc(v.ruta)+'" data-aut="1">'+ICM.alerta+'<span>Autorizar salida incompleta</span></button>';
+  else if (v.completa) prim = '<button class="btn p dgo" data-a="afinal">'+ICM.check+'Finalizar asistencia</button>';
+  else if (v.resp.marca==='P') prim = '<button class="btn w dgo" data-a="iniciar" data-r="'+esc(v.ruta)+'" data-aut="1">'+ICM.alerta+'Autorizar salida incompleta</button>';
+  else prim = '<button class="btn dgo" disabled>Confirma al responsable</button>';
+  h += '<div class="dbar">'+(mas.length ? '<button class="dmas" data-a="dmas" aria-label="Más acciones" title="Más acciones">'+ICM.puntosH+'</button>' : '')+prim+'</div>';
+  $('dBody').innerHTML = h;
+  pintarReservaDetalle();
+}
+/** Acciones secundarias de la ruta (menú "⋯" de la barra inferior); solo las que aplican al estado. */
+function detMas(v){
+  var l = [];
+  if (!v.ini) {
+    if (v.ar.length < v.max) l.push(['dreserva', ICM.masPersona, 'Agregar AR de la reserva', '']);
+    if (!v.final && (!v.resp.marca || v.ar.some(function(a){ return !a.marca; }))) l.push(['dtodos', ICM.check, 'Marcar todos presentes', '']);
+    if (!v.final && v.completa) l.push(['afinal', ICM.check, 'Finalizar asistencia por el transportista', '']);
+    if (!v.final && !v.completa && v.resp.marca==='P') l.push(['iniciar', ICM.alerta, 'Autorizar salida incompleta', 'aut']);
+    if (v.final) l.push(['reabrir', ICM.reabrir, 'Reabrir para el transportista', '']);
+  }
+  return l;
+}
+/** Hoja de acciones (abajo en celular, centrada en escritorio). */
+function hojaAcc(tit, ops){
+  modal('<h2 style="font-size:17px;margin-bottom:6px">'+tit+'</h2><div class="dsheet">'+ops.map(function(o){
+    return '<button class="'+(o[3]==='peligro'?'dg':'')+'" data-a="'+o[0]+'"'+(o[4]?' data-d="'+esc(o[4])+'"':'')+(o[3]==='aut'?' data-aut="1" data-r="'+esc(S.ruta)+'"':'')+' data-cerrar="1">'+o[1]+'<span>'+o[2]+'</span></button>';
+  }).join('')+'</div><div style="text-align:right;margin-top:10px"><button class="btn" data-a="cerrar">Cancelar</button></div>');
+}
+/** Ventana con la reserva para asignar (reemplazo si tg tiene DNI; si no, agrega). */
+function hojaReserva(tg){
+  S.target = tg || null; S.busq2 = '';
+  var v = S.det.vista, tn = tg ? (v.ar.filter(function(a){ return a.dni===tg; })[0] || {}).nombre : '';
+  modal('<h2 style="font-size:17px">'+(tn ? 'Reemplazar a '+esc(tn) : 'Agregar AR de la reserva')+'</h2><p class="muted">'+(tn ? 'El elegido ocupa su lugar y '+esc(tn)+' queda como falta.' : 'Se agrega a la ruta '+esc(S.ruta)+' ('+v.ar.length+' de '+v.max+' AR).')+'</p>'+
+    '<div style="margin:6px 0 8px">'+buscador('busq2', '', 'Buscar por nombre o apellido')+'</div><div id="resBox2" class="dres2"></div><div style="text-align:right;margin-top:10px"><button class="btn" data-a="cerrar">Cerrar</button></div>');
+  pintarReserva2();
+}
+function pintarReserva2(){
+  if (!$('resBox2') || !S.det) return;
+  var q = norm(S.busq2).split(/\s+/).filter(Boolean);
+  var ini = function(n){ return String(n||'').split(/\s+/).filter(Boolean).slice(0,2).map(function(w){ return w.charAt(0); }).join(''); };
+  var l = S.det.reserva.filter(function(p){ var n = norm(p.nombre); return q.every(function(w){ return n.indexOf(w) >= 0; }); });
+  bsqCount('busq2', l.length);
+  $('resBox2').innerHTML = l.slice(0,40).map(function(p){ return '<button class="dli" data-a="asignar" data-d="'+esc(p.dni)+'" data-cerrar="1"><span class="rvav">'+esc(ini(p.nombre))+'</span><div class="dnm"><b>'+esc(p.nombre)+'</b></div><span class="rvch" style="background:var(--tl);color:var(--az)">Asignar</span></button>'; }).join('') || '<div class="muted">No hay personal disponible en la reserva.</div>';
+}
+function pintarFaltas(){
+  var p = S.panel; if (!p || !$('main')) return;
+  var l = p.faltas || [];
+  var vig = l.filter(function(x){ return x.estado!=='LEVANTADA'; }), lev = l.filter(function(x){ return x.estado==='LEVANTADA'; });
+  var tarj = function(x, i){
+    var est, bot = '';
+    if (x.estado==='REEMPLAZADO') {
+      est = '<span style="color:var(--vd);font-weight:600">Reemplazado</span>'+(x.por ? ' por '+esc(x.por) : '');
+      bot = '<button class="btn sm" data-a="levf" data-r="'+esc(x.ruta)+'" data-d="'+esc(x.dni)+'">Llegó tarde: levantar falta</button>';
+    } else if (x.estado==='PENDIENTE') {
+      if (x.salio) { est = '<span style="color:#B3261E;font-weight:600">Salió sin reemplazo</span>'; bot = '<button class="btn sm" data-a="levf" data-r="'+esc(x.ruta)+'" data-d="'+esc(x.dni)+'">Llegó tarde: levantar falta</button>'; }
+      else { est = '<span style="color:#B3261E;font-weight:600">Pendiente de reemplazo</span>'; bot = '<button class="btn sm" data-a="llegop" data-r="'+esc(x.ruta)+'" data-d="'+esc(x.dni)+'">Llegó: marcar presente</button>'; }
+    } else {
+      est = '<span style="color:#8A5A00;font-weight:600">Llegó tarde</span>'+(x.por ? ' | lo reemplazó '+esc(x.por) : '')+' | '+(x.ahora ? 'ahora en ruta '+esc(x.ahora) : 'disponible en reserva');
+      if (!x.ahora && x.rol==='AR') bot = '<button class="btn sm" data-a="levasig" data-r="'+esc(x.ruta)+'" data-d="'+esc(x.dni)+'">Asignar a una ruta</button>';
+    }
+    return '<div class="card" style="padding:10px 12px;display:flex;gap:10px;align-items:center"><b style="color:var(--vd);min-width:24px">'+(i+1)+'.</b><div style="min-width:0"><div style="font-weight:600;font-size:14px">'+esc(x.nombre)+'</div><div class="muted">Ruta '+esc(x.ruta)+(x.rol==='RESPONSABLE' ? ' | Responsable' : '')+'</div><div class="muted">'+est+'</div>'+(bot ? '<div style="margin-top:6px">'+bot+'</div>' : '')+'</div></div>';
+  };
+  var grupo = function(tit, arr){ return arr.length ? '<h3 style="font-size:15px;margin:14px 0 8px">'+tit+' ('+arr.length+')</h3><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(270px,1fr))">'+arr.map(tarj).join('')+'</div>' : ''; };
+  $('main').innerHTML = '<div class="wrap"><div class="col1" style="flex-basis:100%"><div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-a="falcsv"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-4px;margin-right:6px"><path d="M6 2h9l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z" fill="#1E7B4F"/><path d="M15 2v5h5" fill="#5FB98A"/><rect x="7.5" y="10" width="9" height="8" rx=".6" fill="#fff"/><path d="M7.5 12.7h9M7.5 15.3h9M10.5 10v8M13.5 10v8" stroke="#1E7B4F" stroke-width="1"/></svg>Descargar</button></div><span class="chip on">'+vig.length+(vig.length===1?' colaborador':' colaboradores')+'</span></div>'+
+  (l.length ? grupo('Auxiliares de reparto', vig.filter(function(x){ return x.rol==='AR'; })) + grupo('Conductores', vig.filter(function(x){ return x.rol!=='AR'; })) + grupo('Llegaron tarde (falta levantada)', lev) : '<div class="muted" style="margin-top:10px">Hoy nadie ha faltado.</div>')+
+  '</div></div></div>';
+}
+/** Diálogo: levantar la falta (y, si es auxiliar, asignarlo de una vez a otra ruta que aún no sale). */
+function formLevantar(ruta, dni, soloAsignar){
+  var x = (S.panel.faltas||[]).filter(function(f){ return f.ruta===ruta && f.dni===dni; })[0]; if (!x) return;
+  var dest = (S.panel.rutas||[]).filter(function(r){ return r.estado!=='EN_RUTA' && r.ruta!==ruta; });
+  var sel = x.rol==='AR'
+    ? '<label for="levDest">'+(soloAsignar?'Asignar a':'Después de levantar la falta')+'</label><select id="levDest">'+(soloAsignar?'':'<option value="">Dejarlo en la reserva</option>')+
+      dest.map(function(r){ return '<option value="'+esc(r.ruta)+'">Ruta '+esc(r.ruta)+(r.faltan>0 ? ' | le faltan '+r.faltan+' AR' : ' | completa')+'</option>'; }).join('')+'</select><p class="muted" style="margin-top:6px">Si en esa ruta hay un auxiliar marcado con Falta, ocupa su lugar; si no, se agrega como auxiliar más.</p>'
+    : '<p class="muted">Queda disponible en la reserva de conductores.</p>';
+  modal('<h2 style="font-size:18px">'+(soloAsignar?'Asignar a otra ruta':'Levantar falta')+'</h2><p><b>'+esc(x.nombre)+'</b> | ruta '+esc(ruta)+'</p>'+
+    (soloAsignar?'':'<p class="muted">Llegó tarde. Se levanta su falta y queda registrada la hora de llegada.'+(x.por?' '+esc(x.por)+' sigue en la ruta '+esc(ruta)+' en su lugar.':'')+'</p>')+
+    (soloAsignar && !dest.length ? '<p class="muted">No hay rutas pendientes de salir.</p>' : sel)+
+    '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-a="cerrar">Cancelar</button>'+(soloAsignar && !dest.length ? '' : '<button class="btn p" data-a="'+(soloAsignar?'levasigok':'levok')+'" data-r="'+esc(ruta)+'" data-d="'+esc(dni)+'">'+(soloAsignar?'Asignar':'Levantar falta')+'</button>')+'</div>');
+}
+function pintarReservaDetalle(){
+  if (!$('resBox') || !S.det) return;
+  var q = norm(S.busq).split(/\s+/).filter(Boolean);
+  var l = S.det.reserva.filter(function(p){ var n = norm(p.nombre); return q.every(function(w){ return n.indexOf(w) >= 0; }); });
+  bsqCount('busq', l.length);
+  var v = S.det.vista, bloq = !!v.ini;
+  var tg = S.target || (v.ar.filter(function(a){ return a.marca==='F'; })[0] || {}).dni;
+  var tn = tg ? (v.ar.filter(function(a){ return a.dni===tg; })[0] || {}).nombre : '';
+  $('dTarget').textContent = bloq ? 'Reabre la asistencia para cambiar personal.' : (tn ? 'Asignará en reemplazo de: '+tn+((v.ar.filter(function(a){ return a.dni===tg; })[0] || {}).marca==='F' ? ' (queda en Faltas)' : ' (no tiene Falta: quedará disponible)') : (v.vacantes>0 || v.faltan>0 ? 'Asignará a una vacante.' : (v.ar.length>=v.max ? 'La ruta ya tiene el máximo de '+v.max+' AR.' : 'Agregará personal extra ('+v.ar.length+' de '+v.max+' AR).')));
+  $('resBox').innerHTML = l.slice(0,30).map(function(p){
+    return '<div style="display:flex;justify-content:space-between;align-items:center;border:1px solid var(--bd);border-radius:9px;padding:7px 10px;margin-bottom:6px"><span style="font-size:14px">'+esc(p.nombre)+'</span><button class="btn p s" data-a="asignar" data-d="'+esc(p.dni)+'"'+((bloq || (!tg && v.ar.length>=v.max))?' disabled':'')+'>Asignar</button></div>'; }).join('') || '<div class="muted">Nadie coincide.</div>';
+}
+function aplicarDet(d){ S.det = d; pintarDetalle(false); refrescarPanel(false, true); }
+
+/* ---------- administrador: reserva de personal ---------- */
+function pintarReserva(){
+  var p = S.panel; if (!p || !$('main')) return;
+  var l = p.reserva || [];
+  var ars = l.filter(function(x){ return x.cargo==='AUXILIAR'; }), cos = l.filter(function(x){ return x.cargo==='CONDUCTOR'; });
+  var noProg = l.filter(function(x){ return x.origen && !x.sale; }).length;
+  var ini = function(n){ return String(n||'').split(/\s+/).filter(Boolean).slice(0,2).map(function(w){ return w.charAt(0); }).join(''); };
+  var tarj = function(x){
+    var cond = x.cargo==='CONDUCTOR';
+    var est = x.origen ? (x.sale ? '<span class="rvch rvq">'+ICM.menos+'Quitado hoy de la ruta</span>' : '<span class="rvch rvo">'+ICM.calx+'Ruta no programada</span>') : '<span class="rvch rvs">Reserva</span>';
+    return '<div class="rvc"><span class="rvav'+(cond?' rvcd':'')+'">'+(cond ? ICM.volante : esc(ini(x.nombre)))+'</span><div style="min-width:0"><div class="rvnm">'+esc(x.nombre)+'</div><div class="rvmt">'+(x.origen ? '<span class="rvch rvr">'+ICM.camionS+esc(x.origen)+'</span>' : '')+est+'</div></div></div>';
+  };
+  var grupo = function(ic, tit, arr){ return arr.length ? '<h3 class="rvgh">'+ic+tit+' ('+arr.length+')</h3><div class="rvgrid">'+arr.map(tarj).join('')+'</div>' : ''; };
+  var tile = function(ic, col, n, t){ return '<div class="mtile"><span style="color:'+col+'">'+ic+'</span><b>'+n+'</b><small>'+t+'</small></div>'; };
+  $('main').innerHTML = '<div class="repw">'+((p.prog && !p.prog.ok) ? '<div class="ban" style="background:var(--ambg);border:1px solid #E5B25A;color:#5C3A00">Sin programación del día: no hay reserva que mostrar.</div>' : '')+
+    '<div class="mtiles" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+tile(ICM.gente,'#0B6E58',ars.length,'Auxiliares')+tile(ICM.volante22,'#1C2A33',cos.length,'Conductores')+tile(ICM.calx22,'#854F0B',noProg,'Ruta no programada')+'</div>'+
+    (l.length ? grupo(ICM.gente,'Auxiliares de reparto', ars) + grupo(ICM.volante22,'Conductores', cos) : '<div class="card muted">Sin personal en reserva.</div>')+
+    '<div class="rvnota">'+ICM.info+'<span>Personal activo que hoy no está asignado a ninguna ruta: AR sin transporte, AR y conductores de transportes que no salen hoy, y AR quitados hoy de una ruta.</span></div>'+
+  '</div>';
+}
+
+/* ---------- administrador: reporte ---------- */
+function pintarReporte(){
+  var hoy = (S.panel && S.panel.fecha) || '';
+  if (!S.repFecha) S.repFecha = hoy;
+  $('main').innerHTML = '<div class="repw"><div class="card noprint repbar"><div style="flex:1;min-width:0;position:relative"><input type="hidden" id="rf" value="'+esc(S.repFecha)+'"><button type="button" class="calbtn" id="rfBtn" data-a="calab" aria-haspopup="dialog" aria-label="Fecha del reporte"><span id="rfTxt">'+esc(fechaCorta(S.repFecha))+'</span>'+IC_CAL+'</button><div id="calPop" class="calpop" role="dialog" aria-label="Elegir fecha"></div></div>'+
+  '<button class="ibtn" data-a="repcsv" title="Descargar asignación de personal" aria-label="Descargar asignación de personal"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z" fill="#1E7B4F"/><path d="M15 2v5h5" fill="#5FB98A"/><rect x="7.5" y="10" width="9" height="8" rx=".6" fill="#fff"/><path d="M7.5 12.7h9M7.5 15.3h9M10.5 10v8M13.5 10v8" stroke="#1E7B4F" stroke-width="1"/></svg><span class="ibt">Descargar reporte</span></button><button class="ibtn" data-a="repfal" title="Descargar faltas del día" aria-label="Descargar faltas del día"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C62828" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M3 21v-1a6 6 0 0 1 9.5-4.9M16 16l5 5M21 16l-5 5"/></svg><span class="ibt">Descargar faltas</span></button></div><div id="repBox"><div class="muted">Cargando…</div></div></div>';
+  if (S.rep) pintarRepBox(); else cargarReporte();
+}
+var ICM = {
+  camion: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>',
+  gente: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.7.8 2.8 2.6 3 5.2"/></svg>',
+  alerta: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg>',
+  cambio: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>',
+  son: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
+  sinson: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>',
+  volante: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2.2"/><path d="M12 14.2v7.3M9.9 11.4 2.8 9.6M14.1 11.4l7.1-1.8"/></svg>',
+  nota: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg>',
+  menos: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M3 21v-1a6 6 0 0 1 12 0v1M16 11h6"/></svg>',
+  calx: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16M10 14l4 4M14 14l-4 4"/></svg>',
+  calx22: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16M10 14l4 4M14 14l-4 4"/></svg>',
+  camionS: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>',
+  volante22: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2.2"/><path d="M12 14.2v7.3M9.9 11.4 2.8 9.6M14.1 11.4l7.1-1.8"/></svg>',
+  info: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
+  lupa: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
+  masPersona: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right:6px;vertical-align:-3px"><circle cx="9" cy="8" r="4"/><path d="M3 21v-1a6 6 0 0 1 12 0v1M19 8v6M16 11h6"/></svg>',
+  grupo: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3"/><circle cx="5" cy="10" r="2.2"/><circle cx="19" cy="10" r="2.2"/><path d="M7 20c.4-3 2.4-5 5-5s4.6 2 5 5M1.5 19c.2-2 1.4-3.5 3.5-3.5M22.5 19c-.2-2-1.4-3.5-3.5-3.5"/></svg>',
+  escudo: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
+  escudoS: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
+  personaOff: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 9.5-4.9M3 3l18 18"/></svg>',
+  lapiz: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
+  personaMenos: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M3 21v-1a6 6 0 0 1 12 0v1M16 11h6"/></svg>',
+  personaCheck: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M3 21v-1a6 6 0 0 1 12 0v1M16 11l2 2 4-4"/></svg>',
+  van: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16V8a2 2 0 0 1 2-2h11l5 5v5h-2M3 16h2M9 16h6"/><path d="M3 11h18M10 6v5"/><circle cx="7" cy="16.5" r="1.8"/><circle cx="17" cy="16.5" r="1.8"/></svg>',
+  puntos: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
+  puntosH: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+  atras: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>',
+  check: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>',
+  reabrir: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>',
+  masS: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M3 21v-1a6 6 0 0 1 12 0v1M19 8v6M16 11h6"/></svg>',
+  relojOk: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>',
+  camion22: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>',
+  check22: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>',
+  reloj: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  ruta: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/></svg>',
+  personaX: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M3 21v-1a6 6 0 0 1 12 0v1M16 15l5 5M21 15l-5 5"/></svg>',
+  mano: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11.5v-7a1.5 1.5 0 0 1 3 0V12M14 6.5a1.5 1.5 0 0 1 3 0V12M17 8.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-2a7 7 0 0 1-5-2l-3.6-3.6a1.5 1.5 0 0 1 2.1-2.1L8 15"/></svg>',
+  dobleCheck: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12l5 5L18 6M12 15l2 2 8-9"/></svg>',
+  mas: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="margin-right:6px;vertical-align:-3px"><path d="M12 5v14M5 12h14"/></svg>',
+  llave: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L19 4M16 7l2 2M14 9l2 2"/></svg>',
+  papelera: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg>',
+  genteS: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.7.8 2.8 2.6 3 5.2"/></svg>',
+  equis: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  campana: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>'
+};
+var IC_CAL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg>';
+var DIAS = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+var MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+function fechaCorta(f){ if (!f) return 'Elegir fecha'; var p = f.split('-'), dt = new Date(+p[0], +p[1]-1, +p[2]); return DIAS[dt.getDay()]+', '+p[2]+'/'+p[1]+'/'+p[0]; }
+/** Calendario propio (domingos en rojo, sin fechas futuras). */
+function calPintar(){
+  var pop = $('calPop'); if (!pop) return;
+  var hoy = (S.panel && S.panel.fecha) || '', sel = $('rf').value || hoy;
+  var ym = S.calMes || sel.slice(0,7), y = +ym.slice(0,4), m = +ym.slice(5,7);
+  var dos = function(n){ return (n<10?'0':'')+n; };
+  var ini = new Date(y, m-1, 1).getDay(), dias = new Date(y, m, 0).getDate();
+  var h = '<div class="top"><button type="button" class="nv" data-a="calmes" data-v="-1" aria-label="Mes anterior">&#8249;</button><b>'+MESES[m-1]+' '+y+'</b><button type="button" class="nv" data-a="calmes" data-v="1" aria-label="Mes siguiente"'+(hoy && ym >= hoy.slice(0,7) ? ' disabled' : '')+'>&#8250;</button></div><div class="g">'+
+    ['DO','LU','MA','MI','JU','VI','SA'].map(function(x,i){ return '<div class="h'+(i===0?' dom':'')+'">'+x+'</div>'; }).join('');
+  for (var i=0;i<ini;i++) h += '<div></div>';
+  for (var d=1; d<=dias; d++){
+    var f = y+'-'+dos(m)+'-'+dos(d), dw = (ini+d-1)%7, fut = hoy && f > hoy;
+    h += '<button type="button" class="d'+(dw===0?' dom':'')+(f===hoy?' hoy':'')+(f===sel?' sel':'')+'" data-a="caldia" data-v="'+f+'"'+(fut?' disabled':'')+' aria-label="'+fechaCorta(f)+'">'+d+'</button>';
+  }
+  h += '</div><div class="ft" style="justify-content:flex-end"><button type="button" data-a="caldia" data-v="'+hoy+'">Hoy</button></div>';
+  pop.innerHTML = h;
+}
+function calAbrir(on){ var pop = $('calPop'); if (!pop) return; if (on) { S.calMes = ($('rf').value || (S.panel && S.panel.fecha) || '').slice(0,7); calPintar(); } pop.classList.toggle('on', !!on); }
+function cargarReporte(){
+  var f = ($('rf') && $('rf').value) || S.repFecha;
+  var hoyP = (S.panel && S.panel.fecha) || '';
+  if (!f) { toast('Elige una fecha.', true); return; }
+  if (hoyP && f > hoyP) { f = hoyP; if ($('rf')) $('rf').value = f; toast('Solo puedes consultar hasta hoy.', true); }
+  if ($('rfTxt')) $('rfTxt').textContent = fechaCorta(f);
+  S.repFecha = f; S.rep = null; S.repFil = null;
+  if ($('repBox')) $('repBox').innerHTML = '<div class="muted">Cargando reporte del '+esc(f)+'…</div>';
+  var pedida = f;
+  call('reporteDia', f).then(function(r){ if (S.repFecha !== pedida) return; S.rep = r; pintarRepBox(); }).catch(function(e){ if ($('repBox')) $('repBox').innerHTML = ''; toast(e.message, true); });
+}
+/** Reporte en celular: una tarjeta por ruta (incidencias plegadas). */
+function repTarjetas(r){
+  var EST = { 'SIN INGRESAR':['Sin ingresar','#EEF1F3','#5A6A74'], 'MARCANDO':['Marcando','#E6F1FB','#185FA5'], 'INCOMPLETA':['Incompleta','#FCEBEB','#A32D2D'], 'LISTO (sin iniciar)':['Listo','#FAEEDA','#854F0B'], 'EN RUTA':['En ruta','#D6F7EF','#0B6E58'] };
+  var ini = function(n){ return String(n||'').split(/\s+/).filter(Boolean).slice(0,2).map(function(w){ return w.charAt(0); }).join(''); };
+  return '<div class="repcards">'+r.filas.map(function(f){
+    var e = EST[f.estado] || [f.estado,'#EEF1F3','#5A6A74'];
+    if (f.estado==='EN RUTA' && f.incompleta) e = ['En ruta | incompleta','#FAEEDA','#854F0B'];
+    var reem = {}; f.faltas.forEach(function(x){ if (x.por) reem[x.por] = 1; });
+    var tag = function(n){ return reem[n] ? '<span class="rtag">reemplazo</span>' : ''; };
+    var inc = [];
+    f.faltas.forEach(function(x){ inc.push('<div class="ri">'+ICM.cambio+'<div><b>Faltaron / reemplazos:</b> '+esc(faltaFrase(x))+'</div></div>'); });
+    if (f.incompleta) inc.push('<div class="ri">'+ICM.alerta+'<div>Salida incompleta autorizada por '+esc(f.autorizo)+'</div></div>');
+    (f.notas ? f.notas.split(' | ') : []).forEach(function(n){ if (n) inc.push('<div class="ri rn">'+ICM.nota+'<div>'+esc(n)+'</div></div>'); });
+    return '<div class="rc">'+
+      '<div class="rch"><span class="rcod">'+esc(f.ruta)+'</span>'+(f.placa ? '<span class="rpl">'+esc(f.placa)+'</span>' : '')+'<span class="rest" style="background:'+e[1]+';color:'+e[2]+'">'+esc(e[0])+'</span></div>'+
+      '<div class="rcond"><span class="rvol">'+ICM.volante+'</span><div style="min-width:0"><small>Conductor responsable</small><b>'+esc(f.responsable)+'</b>'+tag(f.responsable)+'</div></div>'+
+      '<div class="rlab">AUXILIARES</div>'+
+      (f.ar.length ? f.ar.map(function(n){ return '<div class="rar"><span class="rav'+(reem[n]?' rv2':'')+'">'+esc(ini(n))+'</span><span>'+esc(n)+tag(n)+'</span></div>'; }).join('') : '<div class="rar muted">Sin auxiliares</div>')+
+      '<div class="rst"><div><b>'+f.ar.length+'/'+f.req+'</b><small>AR</small></div><div><b>'+esc(hhmm(f.finalizo)||'—')+'</b><small>Finalizó</small></div><div><b>'+esc(f.inicio ? hhmm(f.inicio) : '—')+'</b><small>Salida</small></div></div>'+
+      (inc.length ? '<button type="button" class="rinc" data-a="repinc" aria-expanded="false">'+ICM.alerta+'<span>Incidencias ('+inc.length+')</span><span class="rch2">&#9662;</span></button><div class="rincb">'+inc.join('')+'</div>' : '')+
+    '</div>';
+  }).join('')+'</div>';
+}
+function pintarRepBox(){
+  var r0 = S.rep; if (!r0 || !$('repBox')) return;
+  var res = r0.resumen;
+  // Los resúmenes son filtros (toca otra vez para ver todo). La descarga siempre incluye todas las rutas.
+  var FIL = { ini: function(f){ return f.estado==='EN RUTA'; }, pen: function(f){ return f.estado!=='EN RUTA'; }, inc: function(f){ return f.estado==='EN RUTA' && f.incompleta; }, fal: function(f){ return (f.faltas||[]).length > 0; } };
+  var pend = r0.filas.filter(FIL.pen).length, nfal = r0.filas.filter(FIL.fal).length;
+  var r = S.repFil ? Object.assign({}, r0, { filas: r0.filas.filter(FIL[S.repFil]) }) : r0;
+  var tile = function(k, ic, col, n, t, tip, extra){ var on = S.repFil===k; return '<button type="button" class="mtile mfil'+(on?' on':'')+'" data-a="repfil" data-v="'+k+'" title="'+tip+(on?' (toca para ver todas)':'')+'" aria-pressed="'+on+'"><span style="color:'+(on?'#fff':col)+'">'+ic+'</span><b>'+n+'</b><small>'+t+'</small>'+(extra?'<small class="mx">'+extra+'</small>':'')+'</button>'; };
+  var h = '<div class="mtiles">'+
+    tile('ini', ICM.camion,'#0B6E58',res.iniciadas+'/'+res.rutas,'Iniciadas','Ver solo las rutas que ya salieron', res.personas+' colaboradores')+
+    tile('pen', ICM.reloj || ICM.alerta,'#185FA5',pend,'Pendientes','Ver solo las rutas que aún no salen')+
+    tile('inc', ICM.alerta,'#854F0B',res.incompletas,'Incompletas','Ver solo las salidas incompletas')+
+    tile('fal', ICM.personaX,'#A32D2D',nfal,'Con faltas','Ver solo las rutas donde faltó alguien (reemplazado o no)')+'</div>';
+  if (S.repFil && !r.filas.length && r0.filas.length) h += '<div class="card muted">Ninguna ruta en este filtro. Toca el resumen otra vez para ver todas.</div>';
+  if (!r0.filas.length) h += '<div class="card muted">'+((r.programacion && r.programacion.sinDoc) ? 'Ese día no hubo programación: no existe el archivo '+esc(r.programacion.archivo)+' en la carpeta de respaldo (por ejemplo, domingos).' : ((r.programacion && r.programacion.error) ? esc(r.programacion.error) : 'No hay rutas registradas en esta fecha.'))+'</div>';
+  else h += repTarjetas(r) + '<div class="card tw rep repdesk"><table class="resp"><thead><tr><th>RUTA</th><th>PLACA</th><th>ESTADO</th><th>RESPONSABLE</th><th>AUXILIARES PRESENTES</th><th>TOTAL AR</th><th>FINALIZÓ</th><th>SALIDA</th><th>INCIDENCIAS</th></tr></thead><tbody>'+
+  r.filas.map(function(f){
+    var inc = [];
+    if (f.incompleta) inc.push('Salida incompleta autorizada por '+f.autorizo);
+    if (f.faltas.length) inc.push('Faltaron / reemplazos: '+f.faltas.map(faltaFrase).join(' '));
+    if (f.notas) f.notas.split(' | ').forEach(function(n){ if (n) inc.push(n); });
+    var ec = f.estado==='EN RUTA' ? 'e-ruta' : (/^LISTO/.test(f.estado) ? 'e-listo' : (f.estado==='INCOMPLETA' ? 'e-inc' : 'e-otro'));
+    return '<tr class="'+ec+'"><td data-l="RUTA"><b>'+esc(f.ruta)+'</b></td><td data-l="PLACA">'+esc(f.placa||'—')+'</td><td data-l="ESTADO"><span class="pill" style="font-size:12px;padding:3px 9px;background:'+(f.estado==='EN RUTA'?'#D5F3FB':'var(--grbg)')+'">'+esc(f.estado)+'</span></td><td data-l="RESPONSABLE">'+esc(f.responsable)+'</td><td data-l="AUXILIARES">'+(f.ar.map(function(n,i){ return (i+1)+'. '+esc(n); }).join('<br>')||'—')+'</td><td data-l="TOTAL AR">'+f.ar.length+(f.ar.length!==f.req?' (req. '+f.req+')':'')+'</td><td data-l="FINALIZÓ">'+esc(hhmm(f.finalizo)||'—')+'</td><td data-l="SALIDA">'+(f.inicio?'<b>'+esc(f.inicio)+'</b>':'—')+'</td><td data-l="INCIDENCIAS" class="muted">'+(inc.map(function(n){ return '• '+esc(n); }).join('<br>')||'—')+'</td></tr>';
+  }).join('')+'</tbody></table></div>';
+  $('repBox').innerHTML = h;
+}
+/* ---------- Excel (.xlsx) sin librerías: XML de hoja + ZIP sin compresión ---------- */
+var CRC_T = null;
+function crc32(u){
+  if (!CRC_T) { CRC_T = []; for (var n=0;n<256;n++){ var c=n; for (var k=0;k<8;k++) c = c&1 ? 0xEDB88320^(c>>>1) : c>>>1; CRC_T[n]=c>>>0; } }
+  var x = 0xFFFFFFFF; for (var i=0;i<u.length;i++) x = CRC_T[(x^u[i])&255]^(x>>>8); return (x^0xFFFFFFFF)>>>0;
+}
+function zipStore(files){ // files: [{name, data:Uint8Array}]
+  var enc = new TextEncoder(), partes = [], cent = [], off = 0;
+  var u16 = function(v){ return [v&255,(v>>>8)&255]; }, u32 = function(v){ return [v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255]; };
+  files.forEach(function(f){
+    var nm = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length;
+    var loc = [].concat(u32(0x04034b50),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),u32(crc),u32(sz),u32(sz),u16(nm.length),u16(0));
+    partes.push(new Uint8Array(loc), nm, f.data);
+    cent.push(new Uint8Array([].concat(u32(0x02014b50),u16(20),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),u32(crc),u32(sz),u32(sz),u16(nm.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(off))), nm);
+    off += loc.length + nm.length + sz;
+  });
+  var tc = 0; cent.forEach(function(c){ tc += c.length; });
+  var fin = new Uint8Array([].concat(u32(0x06054b50),u16(0),u16(0),u16(files.length),u16(files.length),u32(tc),u32(off),u16(0)));
+  return new Blob(partes.concat(cent,[fin]), {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function xlsxBlob(hoja, cab, filas){
+  var XH = '<' + '?xml version="1.0" encoding="UTF-8" standalone="yes"?' + '>'; // armado en partes: Apps Script interpreta el signo menor seguido de interrogación como etiqueta de plantilla
+  var x = function(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,''); };
+  var col = function(n){ var t=''; n++; while(n>0){ var m=(n-1)%26; t=String.fromCharCode(65+m)+t; n=Math.floor((n-1)/26); } return t; };
+  var todas = [cab].concat(filas);
+  var anch = cab.map(function(_,c){ var w = 8; todas.forEach(function(f){ var l = String(f[c]==null?'':f[c]).length; if (l > w) w = l; }); return Math.min(w + 2, 60); });
+  var celda = function(v, r, c, st){
+    var ref = col(c)+(r+1), s = st ? ' s="'+st+'"' : '';
+    if (typeof v === 'number' && isFinite(v)) return '<c r="'+ref+'"'+s+'><v>'+v+'</v></c>';
+    return '<c r="'+ref+'"'+s+' t="inlineStr"><is><t xml:space="preserve">'+x(v)+'</t></is></c>';
+  };
+  var rows = todas.map(function(f, r){ return '<row r="'+(r+1)+'">'+f.map(function(v,c){ return celda(v, r, c, r===0?1:0); }).join('')+'</row>'; }).join('');
+  var ult = col(cab.length-1)+todas.length;
+  var sheet = XH+'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+
+    anch.map(function(w,c){ return '<col min="'+(c+1)+'" max="'+(c+1)+'" width="'+w+'" customWidth="1"/>'; }).join('')+'</cols><sheetData>'+rows+'</sheetData><autoFilter ref="A1:'+ult+'"/></worksheet>';
+  var styles = XH+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>'+
+    '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1C2A33"/><bgColor indexed="64"/></patternFill></fill></fills>'+
+    '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'+
+    '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  var enc = new TextEncoder(), f = function(n, t){ return { name:n, data:enc.encode(t) }; };
+  return zipStore([
+    f('[Content_Types].xml',XH+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'),
+    f('_rels/.rels',XH+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'),
+    f('xl/workbook.xml',XH+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="'+x(hoja.slice(0,31))+'" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">\''+x(hoja.slice(0,31))+'\'!$A$1:$'+col(cab.length-1)+'$'+todas.length+'</definedName></definedNames></workbook>'),
+    f('xl/_rels/workbook.xml.rels',XH+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'),
+    f('xl/worksheets/sheet1.xml', sheet),
+    f('xl/styles.xml', styles)
+  ]);
+}
+function bajarExcel(nombre, hoja, cab, filas){
+  try{
+    var a = document.createElement('a'); a.href = URL.createObjectURL(xlsxBlob(hoja, cab, filas)); a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
+    toast('Descargando '+nombre);
+  }catch(e){ mostrarTabla(cab, filas); }
+}
+function faltaFrase(x){ return faltoTxt(x)+', '+(x.por==='sin reemplazo' ? 'sin reemplazo' : (x.por==='pendiente' ? 'pendiente de reemplazo' : 'reemplazado por '+x.por))+'.'; }
+function faltoTxt(x){ return x.nombre+(x.cond?' (conductor)':'')+(x.tarde?' (llegó tarde)':''); }
+function descargarRep(){
+  var r = S.rep; if (!r) { toast('Primero abre el reporte.', true); return; }
+  var cab = ['Fecha','Ruta','Placa','Estado','Responsable','AR 1','AR 2','AR 3','AR 4','AR 5','AR presentes','AR requeridos','Hora finalizó asistencia','Hora inicio de ruta','Salida incompleta autorizada por','Iniciada por','Faltaron','Reemplazos','Notas'];
+  var filas = r.filas.map(function(f){ var a = f.ar; return [r.fecha,f.ruta,f.placa||'',f.estado,f.responsable,a[0]||'',a[1]||'',a[2]||'',a[3]||'',a[4]||'',Number(f.presentes)||0,Number(f.req)||0,f.finalizo,f.inicio,f.autorizo,f.iniciadaPor,f.faltas.map(faltoTxt).join(', '),f.faltas.map(function(x){ return x.por; }).join(', '),f.notas]; });
+  bajarExcel('Reporte_asistencia_'+r.fecha+'.xlsx', 'Asistencia '+r.fecha, cab, filas);
+}
+function descargarFaltas(fecha){
+  act(call('reporteFaltas', fecha).then(function(r){
+    if (!r.filas.length) { toast('Ese día no hay faltas registradas.'); return; }
+    var cab = ['Fecha','Ruta','Nombre','DNI','Rol en la ruta','Estado','Reemplazado por','Hora','Hora de llegada (tardanza)','Reasignado a'];
+    var filas = r.filas.map(function(f){ return [r.fecha,f.ruta,f.nombre,String(f.dni),f.rol==='AR'?'Auxiliar':'Responsable',
+      f.estado==='LEVANTADA'?'Falta levantada (llegó tarde)':(f.estado==='REEMPLAZADO'?'Reemplazado':(f.estado==='PENDIENTE'?(f.salio?'Salió sin reemplazo':'Pendiente de reemplazo'):'Sin reemplazo')),f.por||'',f.hora||'',f.llego||'',f.ahora||'']; });
+    bajarExcel('Personal_que_falto_'+r.fecha+'.xlsx', 'Faltas '+r.fecha, cab, filas);
+  }));
+}
+function mostrarTabla(cab, filas){
+  var txt = [cab].concat(filas).map(function(f){ return f.map(function(v){ return String(v==null?'':v).replace(/\t|\n/g,' '); }).join('\t'); }).join('\n');
+  modal('<h2 style="font-size:18px">Copiar reporte</h2><p class="muted">Tu navegador no permitió la descarga. Copia este texto y pégalo en Excel: cada dato cae en su columna.</p><textarea id="csvTxt" style="width:100%;height:220px">'+esc(txt)+'</textarea><div style="text-align:right;margin-top:10px"><button class="btn p" data-a="cerrar">Cerrar</button></div>');
+  var t = $('csvTxt'); if (t) { t.focus(); t.select(); }
+}
+
+/* ---------- administrador: personal ---------- */
+function pintarPersonal(){
+  $('main').innerHTML = '<div class="repw">'+cfgBanner()+'<div class="card psbar">'+
+    '<label for="bp" style="margin-top:0">Buscar</label><div class="psrow"><div class="psin">'+buscador('bp', S.busqP, 'Nombre, apellido o DNI')+'</div>'+
+    '<button class="btn p psadd" data-a="nuevap">'+ICM.masPersona+'Agregar colaborador</button></div>'+
+    '<div class="psfil" id="psFil"></div><div class="muted" id="psMos" style="font-size:12px;margin-top:4px"></div></div>'+
+    '<div id="tbP"></div>'+
+    '<div class="rvnota">'+ICM.info+'<span>«Dar de baja» deja al colaborador inactivo, sin borrarlo, para conservar el historial.</span></div></div>';
+  if (S.personal) tablaPersonal(); else act(call('listarPersonal').then(function(l){ S.personal = l; tablaPersonal(); }));
+}
+var FILP = [['todos','Todos',function(p){ return true; }],
+  ['AUXILIAR','Auxiliares',function(p){ return p.activo && p.cargo==='AUXILIAR'; }],
+  ['CONDUCTOR','Conductores',function(p){ return p.activo && p.cargo==='CONDUCTOR'; }],
+  ['SUPERVISOR','Supervisores',function(p){ return p.activo && p.cargo==='SUPERVISOR'; }],
+  ['inactivos','Inactivos',function(p){ return !p.activo; }]];
+function tablaPersonal(){
+  if (!$('tbP')) return;
+  var f = FILP.filter(function(x){ return x[0]===(S.filP||'todos'); })[0] || FILP[0];
+  var icF = { todos:ICM.grupo, AUXILIAR:'<span style="color:#0B6E58">'+ICM.gente+'</span>', CONDUCTOR:ICM.volante22, SUPERVISOR:'<span style="color:#185FA5">'+ICM.escudo+'</span>', inactivos:'<span style="color:#8A979E">'+ICM.personaOff+'</span>' };
+  $('psFil').innerHTML = FILP.map(function(x){ var n = S.personal.filter(x[2]).length; return '<button type="button" class="psf'+(x===f?' on':'')+'" data-a="filp" data-v="'+x[0]+'" title="'+x[1]+'" aria-label="'+x[1]+' ('+n+')" aria-pressed="'+(x===f)+'">'+'<span class="psft">'+icF[x[0]]+'<span>'+n+'</span></span><small class="psl">'+x[1]+'</small></button>'; }).join('');
+  var q = norm(S.busqP).split(/\s+/).filter(Boolean);
+  var l = S.personal.filter(f[2]).filter(function(p){ var n = norm(p.nombre+' '+p.dni+' '+p.cargo+' '+p.ruta); return q.every(function(w){ return n.indexOf(w)>=0; }); });
+  $('psMos').innerHTML = 'Mostrando: <b style="color:var(--az)">'+f[1]+'</b>';
+  bsqCount('bp', l.length);
+  var ini = function(n){ return String(n||'').split(/\s+/).filter(Boolean).slice(0,2).map(function(w){ return w.charAt(0); }).join(''); };
+  var rutaCh = function(p){
+    if (p.ruta === 'ACERCAMIENTO') return '<span class="rvch rvac">'+ICM.van+'Acercamiento</span>';
+    if (p.ruta && p.ruta !== 'Reserva') return '<span class="rvch rvr">'+ICM.camionS+esc(p.ruta)+'</span>';
+    if (p.cargo==='AUXILIAR') return '<span class="rvch rvs">Reserva</span>';
+    if (p.cargo==='CONDUCTOR') return '<span class="rvch rvs">Sin ruta</span>';
+    return '';
+  };
+  var acc = function(p){ return '<div class="psacc"><button class="ibtn sm" data-a="editp" data-d="'+esc(p.dni)+'" title="Editar" aria-label="Editar a '+esc(p.nombre)+'">'+ICM.lapiz+'</button>'+
+    (p.activo ? '<button class="ibtn sm" data-a="bajap" data-d="'+esc(p.dni)+'" title="Dar de baja" aria-label="Dar de baja a '+esc(p.nombre)+'" style="color:#C62828">'+ICM.personaMenos+'</button>'
+              : '<button class="ibtn sm" data-a="altap" data-d="'+esc(p.dni)+'" title="Reactivar" aria-label="Reactivar a '+esc(p.nombre)+'" style="color:#0B6E58">'+ICM.personaCheck+'</button>')+'</div>'; };
+  var av = function(p){
+    if (!p.activo) return '<span class="rvav" style="background:#EEF1F3;color:#8A979E">'+esc(ini(p.nombre))+'</span>';
+    if (p.cargo==='CONDUCTOR') return '<span class="rvav rvcd">'+ICM.volante+'</span>';
+    if (p.cargo==='SUPERVISOR') return '<span class="rvav" style="background:#E6F1FB;color:#185FA5">'+ICM.escudoS+'</span>';
+    return '<span class="rvav">'+esc(ini(p.nombre))+'</span>';
+  };
+  var vis = l.slice(0,150);
+  $('tbP').innerHTML = !l.length ? '<div class="card muted">Nadie coincide.</div>' :
+    '<div class="pscards">'+vis.map(function(p){ return '<div class="rvc'+(p.activo?'':' psoff')+'">'+av(p)+'<div style="flex:1;min-width:0"><div class="rvnm">'+esc(p.nombre)+'</div><div class="rvmt"><span class="rvch rvs">DNI '+esc(p.dni)+'</span></div><div class="rvmt">'+rutaCh(p)+(p.activo?'<span class="rvch" style="background:#D6F7EF;color:#0B6E58">Activo</span>':'<span class="rvch rvs">Inactivo</span>')+'</div></div>'+acc(p)+'</div>'; }).join('')+'</div>'+
+    '<div class="card tw psdesk"><table class="resp"><thead><tr><th style="width:40px"></th><th>NOMBRE</th><th>DNI</th><th>CARGO</th><th>RUTA ASIGNADA</th><th>ESTADO</th><th></th></tr></thead><tbody>'+
+    vis.map(function(p){ return '<tr'+(p.activo?'':' style="opacity:.7"')+'><td>'+av(p)+'</td><td><b>'+esc(p.nombre)+'</b></td><td>'+esc(p.dni)+'</td><td>'+esc(p.cargo.charAt(0)+p.cargo.slice(1).toLowerCase())+'</td><td>'+(rutaCh(p)||'<span style="color:#B4BDC3">—</span>')+'</td><td>'+(p.activo?'<span class="rvch" style="background:#D6F7EF;color:#0B6E58">Activo</span>':'<span class="rvch rvs">Inactivo</span>')+'</td><td style="white-space:nowrap">'+acc(p)+'</td></tr>'; }).join('')+'</tbody></table></div>'+
+    (l.length > vis.length ? '<div class="muted" style="margin-top:8px">Se muestran '+vis.length+' de '+l.length+'. Usa Buscar para encontrar a los demás.</div>' : '');
+}
+function formPersona(p, nuevo){
+  var rutas = S.panel ? (S.panel.todasRutas || S.panel.rutas.map(function(r){ return r.ruta; })) : [];
+  modal('<h2 style="font-size:18px">'+(nuevo?'Agregar colaborador':'Editar colaborador')+'</h2>'+
+  '<label for="pd">DNI</label><input type="text" id="pd" value="'+esc(p.dni)+'" '+(nuevo?'':'disabled')+' inputmode="numeric" maxlength="12" autocomplete="off"><div id="pdInfo" class="muted" style="margin-top:4px;min-height:18px"></div>'+
+  '<label for="pn">Nombre completo (apellidos y nombres)</label><input type="text" id="pn" value="'+esc(p.nombre)+'">'+
+  '<label for="pc">Cargo</label><select id="pc">'+['AUXILIAR','CONDUCTOR','SUPERVISOR'].map(function(c){ return '<option'+(p.cargo===c?' selected':'')+'>'+c+'</option>'; }).join('')+'</select>'+
+  '<label for="pr">Ruta habitual (solo auxiliares)</label><select id="pr"><option value="Reserva">Reserva (sin ruta fija)</option>'+rutas.map(function(r){ return '<option'+(p.ruta===r?' selected':'')+'>'+esc(r)+'</option>'; }).join('')+'</select>'+
+  '<div id="pasigBox" style="display:none"><label for="pasig">Asignación</label><select id="pasig"><option value="">Sin asignación</option><option value="ACERCAMIENTO"'+(p.ruta==='ACERCAMIENTO'?' selected':'')+'>Acercamiento (movilidad de personal)</option></select></div>'+
+  '<p class="muted" id="prNota"></p>'+
+  '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-a="cerrar">Cancelar</button><button class="btn p" data-a="guardarp" data-n="'+(nuevo?1:0)+'" data-act="'+(p.activo===false?'NO':'SI')+'">Guardar</button></div>');
+  S.prOrig = { cargo: p.cargo, ruta: p.ruta };
+  prSync();
+}
+/** Ruta habitual solo para auxiliares: con otro cargo el campo se bloquea y se explica. */
+function prSync(){
+  var pc = $('pc'), pr = $('pr'), nota = $('prNota'); if (!pc || !pr) return;
+  var aux = pc.value === 'AUXILIAR', o = S.prOrig || {};
+  var lidera = o.cargo !== 'AUXILIAR' && o.ruta && o.ruta !== 'ACERCAMIENTO' && o.ruta !== 'Reserva';
+  var ab = $('pasigBox'); if (ab) ab.style.display = (pc.value === 'CONDUCTOR' && !lidera) ? '' : 'none';
+  pr.disabled = !aux;
+  if (aux) { if (pr.value === '' ) pr.value = 'Reserva'; if (o.cargo !== 'AUXILIAR' && pr.querySelector('option[value="Reserva"]')) pr.value = 'Reserva'; nota.textContent = ''; }
+  else {
+    pr.value = 'Reserva';
+    var lider = lidera ? o.ruta : '';
+    nota.textContent = pc.value === 'SUPERVISOR'
+      ? (lider ? 'Responsable de la ruta '+lider+'. ' : '') + 'Los supervisores no tienen ruta habitual de auxiliar; si un supervisor debe ser responsable de una ruta (por ejemplo ANEXO), se asigna en «Transportes y claves».'
+      : (lider ? 'Es el conductor responsable de la ruta '+lider+'. La ruta de un conductor se asigna en «Transportes y claves».' : 'Acercamiento: conduce la movilidad del personal (no figura como disponible en la reserva). La ruta de un camión se asigna en «Transportes y claves».');
+  }
+}
+
+/** Al escribir un DNI nuevo: avisa si ya existe y, si no, trae el nombre desde Decolecta. */
+function dniBuscar(d){
+  var info = $('pdInfo'), btn = document.querySelector('[data-a="guardarp"]'); if (!info) return;
+  S.dniSeq = (S.dniSeq || 0) + 1; var seq = S.dniSeq;
+  if (btn) btn.disabled = false;
+  info.style.color = 'var(--gr)';
+  if (d.length !== 8) { info.textContent = d.length ? 'El DNI tiene 8 dígitos.' : ''; return; }
+  var loc = (S.personal || []).filter(function(p){ return p.dni === d; })[0];
+  var existe = function(n, c, a){ info.style.color = 'var(--rj)'; info.textContent = 'Este DNI ya está registrado: '+n+' ('+c+(a?'':', inactivo')+'). No se puede agregar de nuevo'+(a?'.':'; reactívalo desde la lista.'); if (btn) btn.disabled = true; };
+  if (loc) { existe(loc.nombre, loc.cargo, loc.activo); return; }
+  info.textContent = 'Buscando nombre…';
+  call('consultarDni', d).then(function(r){
+    if (seq !== S.dniSeq || !$('pdInfo')) return;
+    if (r.existe) { existe(r.nombre, r.cargo, r.activo); return; }
+    if (r.estado === 'OK') {
+      var n = $('pn'); if (n && (!n.value.trim() || S.autoName)) { n.value = r.nombre; S.autoName = true; }
+      info.style.color = 'var(--vd)'; info.textContent = (r.origen === 'padron' ? 'Nombre del padrón guardado (no gastó consulta): ' : 'Nombre encontrado: ') + 'verifícalo antes de guardar.';
+    } else if (r.estado === 'NO_ENCONTRADO') info.textContent = 'No se encontró ese DNI. Escribe el nombre manualmente.';
+    else if (r.estado === 'SIN_TOKEN') info.textContent = 'La búsqueda automática no está configurada. Escribe el nombre manualmente.';
+    else info.textContent = (r.mensaje || 'No se pudo consultar el DNI.') + ' Escribe el nombre manualmente.';
+  }).catch(function(e){ if (seq === S.dniSeq && $('pdInfo')) info.textContent = e.message + ' Escribe el nombre manualmente.'; });
+}
+
+/* ---------- administrador: transportes y claves ---------- */
+function pintarTransportes(){
+  if (!S.transp) { $('main').innerHTML = '<div class="wrap">Cargando…</div>'; act(call('listarTransportes').then(function(l){ S.transp = l; pintarTransportes(); })); return; }
+  var t = S.transp;
+  var inc = t.transportes.filter(function(x){ return x.ar.length < x.req; }).length, conCl = t.transportes.filter(function(x){ return x.clave; }).length;
+  var tile = function(ic, col, n, tx){ return '<div class="mtile"><span style="color:'+col+'">'+ic+'</span><b>'+n+'</b><small>'+tx+'</small></div>'; };
+  $('main').innerHTML = '<div class="repw">'+
+    '<div class="card psbar"><label for="bt" style="margin-top:0">Buscar</label><div class="psrow"><div class="psin">'+buscador('bt', S.busqT, 'Código, conductor o auxiliar')+'</div>'+
+    '<button class="btn p psadd" data-a="nuevot">'+ICM.mas+'Crear código de transporte</button></div></div>'+
+    '<div class="mtiles" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+tile(ICM.camion22,'#1C2A33',t.transportes.length,'Transportes')+tile(ICM.gente,'#854F0B',inc,'AR incompletos')+tile(ICM.llave,'#0B6E58',conCl,'Con clave')+'</div>'+
+    '<div id="tbT"></div>'+
+    '<div class="card" style="max-width:760px;margin:14px auto 0"><h3 style="font-size:16px;display:flex;gap:8px;align-items:center">'+ICM.escudo+'Administradores</h3><p class="muted">Sus claves también se ven en la hoja Accesos del Sheet.</p>'+
+    t.admins.map(function(a){ return '<div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0"><b>'+esc(a)+'</b><button class="ibtn sm" style="color:#854F0B" data-a="clave" data-r="'+esc(a)+'" title="Restablecer clave" aria-label="Restablecer clave de '+esc(a)+'">'+ICM.llave+'</button></div>'; }).join('')+'</div></div>';
+  tablaTransportes();
+}
+function tablaTransportes(){
+  if (!$('tbT') || !S.transp) return;
+  var t = S.transp, q = norm(S.busqT||'').split(/\s+/).filter(Boolean);
+  var l = t.transportes.filter(function(x){ var n = norm(x.ruta+' '+x.choferNombre+' '+x.ar.map(function(a){ return a.nombre; }).join(' ')); return q.every(function(w){ return n.indexOf(w)>=0; }); });
+  var ini = function(n){ return String(n||'').split(/\s+/).filter(Boolean).slice(0,2).map(function(w){ return w.charAt(0); }).join(''); };
+  var arCh = function(x){ return '<span class="rvch '+(x.ar.length < x.req ? 'rvo' : 'rgr')+'">'+ICM.genteS+x.ar.length+'/'+x.req+' AR</span>'; };
+  var acc = function(x, txt){   // txt: en la tabla de escritorio los botones llevan nombre; en celular solo el ícono
+    var b = function(cls, st, accion, tit, ic, nom){ return '<button class="ibtn '+(txt?'lbl '+cls:'sm')+'"'+(st?' style="color:'+st+'"':'')+' data-a="'+accion+'" data-r="'+esc(x.ruta)+'" title="'+tit+'" aria-label="'+tit+' '+esc(x.ruta)+'">'+ic+(txt?'<span>'+nom+'</span>':'')+'</button>'; };
+    return '<div class="psacc" style="flex-direction:row">'+b('', '', 'editt', 'Editar', ICM.lapiz, 'Editar')+b('lam', '#854F0B', 'clave', 'Restablecer clave', ICM.llave, 'Clave')+b('lrj', '#C62828', 'elit', 'Eliminar', ICM.papelera, 'Eliminar')+'</div>'; };
+  bsqCount('bt', l.length);
+  var ars = function(x){ var h = x.ar.map(function(a){ return '<div class="tar"><span class="rvav" style="width:28px;height:28px;font-size:11px">'+esc(ini(a.nombre))+'</span><span>'+esc(a.nombre)+'</span></div>'; }).join('');
+    for (var k = x.ar.length; k < x.req; k++) h += '<div class="tar" style="color:#A32D2D"><span class="rvav" style="width:28px;height:28px;background:#fff;border:1px dashed #C62828;color:#C62828">+</span><span>Falta 1 AR fijo</span></div>';
+    return h || '<div class="tar muted">Sin auxiliares</div>'; };
+  $('tbT').innerHTML = !l.length ? '<div class="card muted">Nadie coincide.</div>' :
+    '<div class="pscards tcards">'+l.map(function(x){ return '<div class="card tcard"><div class="rch" style="padding:0"><span class="rcod">'+esc(x.ruta)+'</span>'+arCh(x)+'<span style="margin-left:auto">'+acc(x)+'</span></div>'+
+      '<div class="rcres">'+ICM.volante+'<b>'+esc(x.choferNombre||'Sin responsable')+'</b></div><div style="margin-top:6px">'+ars(x)+'</div></div>'; }).join('')+'</div>'+
+    '<div class="psdesk tbloq"><div class="tbh"><span>CÓDIGO</span><span>RESPONSABLE</span><span>AUXILIARES FIJOS</span><span>AR</span><span></span></div>'+
+    l.map(function(x){ return '<div class="tbr'+(x.ar.length < x.req ? ' inc' : '')+'"><b class="tbc">'+esc(x.ruta)+'</b><span class="rcres" style="margin:0">'+ICM.volante+'<span>'+esc(x.choferNombre||'Sin responsable')+'</span></span><div>'+ars(x)+'</div><div>'+arCh(x)+'</div><div style="white-space:nowrap">'+acc(x, true)+'</div></div>'; }).join('')+'</div>';
+}
+function formTransporte(x, nuevo){
+  var t = S.transp, sel = {}; x.ar.forEach(function(a){ sel[a.dni] = 1; });
+  var propia = nuevo ? '' : x.ruta;
+  var libresCh = t.choferes.filter(function(c){ return !c.ruta || c.ruta === propia; });
+  var libresAr = t.auxiliares.filter(function(a){ return !a.ruta || a.ruta === propia; });
+  modal('<h2 style="font-size:18px">'+(nuevo?'Crear código de transporte':'Editar transporte '+esc(x.ruta))+'</h2>'+
+  '<label for="tr">Código</label><input type="text" id="tr" value="'+esc(x.ruta)+'" '+(nuevo?'':'disabled')+'>'+
+  '<label for="tc">Responsable predeterminado</label><select id="tc"><option value="">— elegir —</option>'+libresCh.map(function(c){ return '<option value="'+esc(c.dni)+'"'+(c.dni===x.chofer?' selected':'')+'>'+esc(c.nombre)+' ('+esc(c.cargo)+')'+(c.acerca?' | Acercamiento':'')+'</option>'; }).join('')+'</select>'+
+  '<div class="muted" style="margin-top:4px">Solo conductores o supervisores activos que no están en otro transporte ('+libresCh.length+' disponibles). Salen de la hoja Personal.</div>'+
+  '<label for="tq">AR requeridos</label><input type="number" id="tq" min="0" max="5" value="'+x.req+'">'+
+  '<label for="tb" style="display:flex;justify-content:space-between"><span>AR predeterminados</span><span id="tcnt"></span></label><input type="text" id="tb" placeholder="Filtrar la lista">'+
+  '<div id="tl" style="max-height:200px;overflow:auto;border:1px solid var(--bd);border-radius:9px;padding:4px 8px;margin-top:6px">'+(libresAr.map(function(a){ return '<label class="ck" data-n="'+esc(norm(a.nombre))+'"><input type="checkbox" value="'+esc(a.dni)+'"'+(sel[a.dni]?' checked':'')+'> '+esc(a.nombre)+'</label>'; }).join('') || '<div class="muted" style="padding:8px">No hay auxiliares libres.</div>')+'</div>'+
+  '<div class="muted" style="margin-top:4px">Solo aparecen auxiliares libres (sin transporte). Máximo: los AR requeridos.</div>'+
+  '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="btn" data-a="cerrar">Cancelar</button><button class="btn p" data-a="guardart" data-n="'+(nuevo?1:0)+'">Guardar</button></div>');
+  limiteAr();
+}
+/** Contador y tope de AR predeterminados según los AR requeridos. */
+function limiteAr(ev){
+  var q = $('tq'); if (!q || !$('tl')) return;
+  var max = Math.max(0, Math.min(5, parseInt(q.value, 10) || 0));
+  var boxes = document.querySelectorAll('#tl input[type=checkbox]');
+  var n = 0; Array.prototype.forEach.call(boxes, function(b){ if (b.checked) n++; });
+  if (ev && ev.target && ev.target.type === 'checkbox' && n > max) { ev.target.checked = false; n--; toast('Solo puedes elegir '+max+' AR (los requeridos).', true); }
+  Array.prototype.forEach.call(boxes, function(b){ b.disabled = !b.checked && n >= max; });
+  var c = $('tcnt'); c.textContent = n + ' de ' + max + ' elegidos'; c.style.color = n > max ? 'var(--rj)' : 'var(--gr)';
+}
+
+/* ---------- eventos ---------- */
+document.addEventListener('input', function(ev){
+  var id = ev.target.id;
+  if (ev.target.closest) { var bq = ev.target.closest('.bsq'); if (bq) bq.classList.toggle('lleno', !!ev.target.value); }
+  if (id === 'busq') { S.busq = ev.target.value; pintarReservaDetalle(); }
+  else if (id === 'busq2') { S.busq2 = ev.target.value; pintarReserva2(); }
+  else if (id === 'bt') { S.busqT = ev.target.value; tablaTransportes(); }
+  else if (id === 'br') { S.busqR = ev.target.value; pintarRutas(false); }
+  else if (id === 'bp') { S.busqP = ev.target.value; tablaPersonal(); }
+  else if (id === 'tq') { limiteAr(); }
+  else if (id === 'pd') { var dd = ev.target.value.replace(/\D/g, ''); if (dd !== ev.target.value) ev.target.value = dd; dniBuscar(dd); }
+  else if (id === 'pn') { S.autoName = false; }
+  else if (id === 'tb') { var q = norm(ev.target.value); Array.prototype.forEach.call(document.querySelectorAll('#tl label'), function(l){ l.style.display = l.getAttribute('data-n').indexOf(q) >= 0 ? '' : 'none'; }); }
+});
+document.addEventListener('change', function(ev){
+  if (ev.target.id === 'rf') {
+    var hoy = (S.panel && S.panel.fecha) || '';
+    if (ev.target.value && hoy && ev.target.value > hoy) { ev.target.value = hoy; toast('Solo puedes consultar hasta hoy.', true); }
+    if (ev.target.value) cargarReporte();
+    return;
+  }
+  if (ev.target.id === 'pc') { prSync(); return; }
+  if (ev.target.closest && ev.target.closest('#tl')) limiteAr(ev);
+});
+document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape') { S.tmenu = false; menuAbrir(false); calAbrir(false); } });
+document.addEventListener('click', function(ev){ var p = $('calPop'); if (p && p.classList.contains('on') && !(ev.target.closest && ev.target.closest('#calPop, #rfBtn'))) calAbrir(false); }, true);
+document.addEventListener('click', function(ev){
+  if (S.ac && S.ac.state === 'suspended') S.ac.resume();
+  var el = ev.target.closest('[data-a]'); if (!el) return;
+  var a = el.getAttribute('data-a'), d = el.getAttribute('data-d'), r = el.getAttribute('data-r'), v = el.getAttribute('data-v');
+  if (el.hasAttribute('data-cerrar')) cerrar();
+  switch (a) {
+    case 'si': ask.fn(true); break;
+    case 'no': ask.fn(false); break;
+    case 'cerrar': cerrar(); break;
+    case 'salir': S.tmenu = false; call('logout').catch(function(){}); salirLocal(); break;
+    case 'sonido': S.sonido = !S.sonido; cabecera(); if (S.sonido) beep(); break;
+    // transportista
+    case 'repfil': S.repFil = S.repFil === v ? null : v; pintarRepBox(); break;
+    case 'marca': instTransp(function(vs){ marcaLocal(vs, d, v); }, function(){ return call('marcar', d, v); }); break;
+    case 'todos': instTransp(function(vs){ if (!vs.resp.marca) vs.resp.marca = 'P'; vs.ar.forEach(function(a){ if (!a.marca) a.marca = 'P'; }); recalcVista(vs); }, function(){ return call('marcarTodosPresentes'); }); break;
+    case 'solic': instTransp(function(vs){ vs.sol = { n: vs.faltan, hora: ahoraHms(), sig: sigVista(vs) }; }, function(){ return call('solicitarAr'); }, 'Solicitud enviada al administrador'); break;
+    case 'final': ask('¿Finalizar asistencia?', 'Se enviará al administrador y ya no podrás modificarla.', 'Finalizar').then(function(ok){ if (ok) instTransp(function(vs){ vs.final = ahoraHms(); vs.bloqueada = true; recalcVista(vs); }, function(){ return call('finalizarAsistencia'); }, 'Asistencia enviada al administrador'); }); break;
+    // admin: navegación
+    case 'relee': act(call('releerProgramacion').then(function(p){ S.panel = p; cabecera(); if (S.tab==='rutas' && !S.ruta) pintarRutas(true); else if (S.tab==='reserva') pintarReserva(); }), 'Programación actualizada'); break;
+    case 'menu': menuAbrir(true); break;
+    case 'tmenu': S.tmenu = true; menuAbrir(true); break;
+    case 'menucerrar': S.tmenu = false; menuAbrir(false); break;
+    case 'veravisos': {
+      menuAbrir(false);
+      if (esMovil()) { S.tab = 'avisos'; S.ruta = null; S.det = null; pintarAdmin(); window.scrollTo(0, 0); break; }
+      if (S.tab !== 'rutas' || S.ruta) { S.tab = 'rutas'; S.ruta = null; S.det = null; pintarAdmin(); }
+      setTimeout(function(){ var sa = $('secAvisos'); if (sa) { sa.scrollIntoView({ behavior:'smooth', block:'start' }); sa.classList.add('resalta'); setTimeout(function(){ sa.classList.remove('resalta'); }, 1600); } }, 60);
+      break; }
+    case 'tab': menuAbrir(false); S.tab = el.getAttribute('data-t'); S.ruta = null; S.det = null; if (S.tab==='reporte') S.rep = null; pintarAdmin(); break;
+    case 'filtro': S.filtro = el.getAttribute('data-f'); pintarRutas(false); break;
+    case 'limpiar': { var bi = $(v); if (bi) { bi.value = ''; bi.dispatchEvent(new Event('input', { bubbles:true })); bi.focus(); } break; }
+    case 'avfil': S.avFil = v; pintarAvisos(); break;
+    case 'leidos': if (S.panel) act(call('marcarAvisosLeidos', S.panel.ultimoAviso).then(function(){ return refrescarPanel(false); })); break;
+    case 'abrir': S.ruta = r; S.det = null; S.busq = ''; S.target = null; S.tab = 'rutas'; pintarAdmin();
+      act(call('detalleRuta', r).then(function(x){ S.det = x; pintarDetalle(true); var id = Number(el.getAttribute('data-id')); if (id) call('marcarAvisosLeidos', id).then(function(){ refrescarPanel(false); }); })); break;
+    case 'volver': S.ruta = null; S.det = null; pintarAdmin(); refrescarPanel(true); break;
+    // admin: acciones en ruta
+    case 'amarca': { var rr = S.ruta; instAdmin(function(vv){ marcaLocal(vv, d, v); }, function(){ return call('adminMarcar', rr, d, v); }); break; }
+    case 'reemp': S.target = d; pintarReservaDetalle(); toast('Elige a quién asignar desde la reserva'); break;
+    case 'dreserva': if (!S.det.reserva.length) { toast('No hay personal disponible en la reserva.', true); break; } hojaReserva(d); break;
+    case 'dmenu': {
+      if (v === 'resp') hojaAcc('Responsable', [['cchofer', ICM.cambio, 'Cambiar responsable (por hoy)', '']]);
+      else { var an = (S.det.vista.ar.filter(function(x){ return x.dni===d; })[0] || {}).nombre || '';
+        hojaAcc(esc(an), [['dreserva', ICM.cambio, 'Reemplazar con alguien de la reserva', '', d], ['quitar', ICM.personaMenos, 'Quitar de la ruta', 'peligro', d]]); }
+      break; }
+    case 'dmas': hojaAcc('Más acciones | Ruta '+esc(S.ruta), detMas(S.det.vista)); break;
+    case 'dtodos': {
+      var vt = S.det.vista, rr2 = S.ruta, pend = [vt.resp].concat(vt.ar).filter(function(x){ return !x.marca; }).map(function(x){ return x.dni; });
+      pend.forEach(function(dn){ instAdmin(function(vv){ marcaLocal(vv, dn, 'P'); }, function(){ return call('adminMarcar', rr2, dn, 'P'); }); });
+      toast('Todos marcados presentes'); break; }
+    case 'asignar': {
+      var vv = S.det.vista, tg = S.target || (vv.ar.filter(function(x){ return x.marca==='F'; })[0] || {}).dni || '';
+      act(call('asignarReserva', S.ruta, d, tg).then(function(x){ S.target = null; aplicarDet(x); }), 'Personal asignado'); break; }
+    case 'quitar': {
+      var qn = S.det.vista.ar.filter(function(x){ return x.dni===d; })[0].nombre;
+      ask('Quitar de la ruta', qn+' saldrá de la ruta '+S.ruta+' hoy y volverá a la reserva.', 'Quitar').then(function(ok){ if (ok) act(call('quitarAr', S.ruta, d).then(aplicarDet), 'Retirado de la ruta'); }); break; }
+    case 'cchofer': {
+      var op = S.det.choferes.map(function(c){ return '<option value="'+esc(c.dni)+'">'+esc(c.nombre)+(c.acerca?' | Acercamiento':'')+'</option>'; }).join('');
+      modal('<h2 style="font-size:18px">Cambiar responsable de la ruta '+esc(S.ruta)+'</h2><p class="muted">El código se mantiene; solo cambia el conductor.</p>'+(S.det.vista.resp.marca==='F' ? '<div class="ban" style="background:#FDECEA;color:#7A1F17;margin:8px 0"><b>'+esc(S.det.vista.resp.nombre)+'</b> está marcado con <b>Falta</b>: quedará registrado en Faltas del día.</div>' : '<div class="ban" style="background:var(--vdbg);color:var(--vd);margin:8px 0"><b>'+esc(S.det.vista.resp.nombre)+'</b> no está marcado con Falta: quedará en <b>Personal disponible</b>. Si faltó, márcalo con <b>F</b> antes de cambiarlo.</div>')+'<label for="nc">Nuevo responsable</label><select id="nc"><option value="">— elegir —</option>'+op+'</select><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-a="cerrar">Cancelar</button><button class="btn p" data-a="cchofer2">Cambiar</button></div>'); break; }
+    case 'cchofer2': { var nv = $('nc').value; if (!nv) { toast('Elige al conductor.', true); break; } cerrar(); act(call('cambiarChofer', S.ruta, nv).then(aplicarDet), 'Responsable cambiado'); break; }
+    case 'afinal': { var rf = S.ruta; instAdmin(function(vv){ vv.final = ahoraHms(); recalcVista(vv); }, function(){ return call('adminFinalizar', rf); }); toast('Asistencia finalizada'); break; }
+    case 'reabrir': ask('¿Reabrir?', 'La ruta volverá a ser editable. Si ya había salido, se quita su registro del Excel hasta que la inicies de nuevo.', 'Reabrir').then(function(ok){ if (ok) act(call('reabrirRuta', S.ruta).then(aplicarDet), 'Ruta reabierta'); }); break;
+    case 'iniciar': {
+      var aut = el.getAttribute('data-aut') === '1';
+      var rr = r;
+      ask(aut ? 'Autorizar salida incompleta' : 'INICIAR RUTA '+rr, aut ? 'La ruta saldrá sin el personal completo. Quedará registrado en el Excel con tu nombre, fecha y hora.' : 'Se guardará en el Excel la fecha, la hora actual, el código de transporte, el responsable y cada auxiliar.', aut ? 'Autorizar e iniciar' : 'Iniciar ruta').then(function(ok){
+        if (!ok) return;
+        act(call('iniciarRuta', rr, aut).then(function(x){ if (S.ruta === rr) { S.det = x; pintarDetalle(false); } return refrescarPanel(false); }), 'Ruta '+rr+' iniciada y guardada en el Excel');
+      }); break; }
+    // reporte
+    case 'repver': cargarReporte(); break;
+    case 'repcsv': descargarRep(); break;
+    case 'repfal': descargarFaltas(($('rf') && $('rf').value) || S.repFecha || (S.panel && S.panel.fecha)); break;
+    case 'falcsv': descargarFaltas(S.panel && S.panel.fecha); break;
+    case 'filp': S.filP = v; tablaPersonal(); break;
+    case 'repinc': { var cdv = el.closest('.rc'); var on = cdv.classList.toggle('abierta'); el.setAttribute('aria-expanded', on ? 'true' : 'false'); break; }
+    case 'calab': calAbrir(!$('calPop').classList.contains('on')); break;
+    case 'calmes': { var cy = +S.calMes.slice(0,4), cm = +S.calMes.slice(5,7) + (+v); if (cm < 1) { cm = 12; cy--; } if (cm > 12) { cm = 1; cy++; } S.calMes = cy+'-'+(cm<10?'0':'')+cm; calPintar(); break; }
+    case 'caldia': if (v) { $('rf').value = v; calAbrir(false); cargarReporte(); } break;
+    case 'levf': formLevantar(r, d, false); break;
+    case 'levasig': formLevantar(r, d, true); break;
+    case 'levok': case 'levasigok': {
+      var dst = $('levDest') ? $('levDest').value : '';
+      cerrar();
+      var pr = a==='levok' ? call('levantarFalta', r, d, dst) : call('asignarReserva', dst, d, '');
+      act(pr.then(function(){ refrescarPanel(); }), a==='levok' ? (dst ? 'Falta levantada y asignado a la ruta '+dst : 'Falta levantada: queda en la reserva') : 'Asignado a la ruta '+dst); break; }
+    case 'llegop': act(call('adminMarcar', r, d, 'P').then(function(){ refrescarPanel(); }), 'Marcado presente'); break;
+    // personal
+    case 'nuevap': S.autoName = false; S.dniSeq = (S.dniSeq || 0) + 1; formPersona({dni:'',nombre:'',cargo:'AUXILIAR',ruta:'Reserva'}, true); break;
+    case 'editp': formPersona(S.personal.filter(function(p){ return p.dni===d; })[0], false); break;
+    case 'guardarp': {
+      var p0 = { dni: $('pd').value, nombre: $('pn').value, cargo: $('pc').value, ruta: $('pr').value, activo: el.getAttribute('data-act'), nuevo: el.getAttribute('data-n')==='1' };
+      if ($('pasigBox') && $('pasigBox').style.display !== 'none') p0.asig = $('pasig').value; else if ($('pc').value !== 'CONDUCTOR') p0.asig = '';
+      act(call('guardarPersona', p0).then(function(l){ S.personal = l; S.transp = null; cerrar(); tablaPersonal(); }), 'Guardado'); break; }
+    case 'bajap': case 'altap': {
+      var pp = S.personal.filter(function(p){ return p.dni===d; })[0];
+      ask(a==='bajap'?'Dar de baja':'Reactivar', pp.nombre+(a==='bajap'?' dejará de aparecer en la asignación y la reserva.':' volverá a estar activo.'), 'Confirmar').then(function(ok){
+        if (ok) act(call('guardarPersona', { dni: pp.dni, nombre: pp.nombre, cargo: pp.cargo, ruta: a==='altap'?'Reserva':'Reserva', activo: a==='bajap'?'NO':'SI', nuevo: false }).then(function(l){ S.personal = l; S.transp = null; tablaPersonal(); }), 'Listo'); }); break; }
+    // transportes
+    case 'nuevot': formTransporte({ruta:'',chofer:'',req:3,ar:[]}, true); break;
+    case 'editt': formTransporte(S.transp.transportes.filter(function(x){ return x.ruta===r; })[0], false); break;
+    case 'guardart': {
+      var ars = Array.prototype.map.call(document.querySelectorAll('#tl input:checked'), function(i){ return i.value; });
+      var t0 = { ruta: $('tr').value, chofer: $('tc').value, req: $('tq').value, ar: ars, nuevo: el.getAttribute('data-n')==='1' };
+      act(call('guardarTransporte', t0).then(function(x){
+        S.transp = x.lista; S.personal = null; cerrar(); pintarTransportes();
+        if (x.claveNueva) modal('<h2 style="font-size:18px">Transporte creado</h2><p>Clave inicial del código <b>'+esc(t0.ruta.toUpperCase())+'</b>:</p><p style="font-size:34px;font-weight:700;letter-spacing:4px;margin:8px 0">'+esc(x.claveNueva)+'</p><p class="muted">Anótala y entrégala al transportista: no se vuelve a mostrar (puedes restablecerla cuando quieras).</p><div style="text-align:right"><button class="btn p" data-a="cerrar">Listo</button></div>');
+      }), 'Guardado'); break; }
+    case 'elit': {
+      var tt = S.transp.transportes.filter(function(x){ return x.ruta===r; })[0];
+      modal('<h2 style="font-size:18px">Eliminar el transporte '+esc(r)+'</h2><p>Úsalo cuando el conductor ya no trabaja y el código deja de usarse. Los auxiliares habituales pasan a la reserva, el acceso queda desactivado y el historial del Excel se conserva.</p><p class="muted">Si el conductor solo falta o está de vacaciones, no elimines: entra a la ruta y usa «Cambiar responsable».</p>'+
+        '<label class="ck"><input type="checkbox" id="ebc" checked> Dar de baja también a '+esc(tt.choferNombre)+'</label>'+
+        '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-a="cerrar">Cancelar</button><button class="btn p" style="background:var(--rj);border-color:var(--rj);color:#fff" data-a="elit2" data-r="'+esc(r)+'">Eliminar transporte</button></div>'); break; }
+    case 'elit2': { var bc = $('ebc').checked; cerrar(); act(call('eliminarTransporte', r, bc).then(function(l){ S.transp = l; S.personal = null; pintarTransportes(); refrescarPanel(true); }), 'Transporte '+r+' eliminado'); break; }
+    case 'clave':
+      modal('<h2 style="font-size:18px">Restablecer clave de '+esc(r)+'</h2><p class="muted">Deja vacío para generar una clave de 4 dígitos, o escribe la que quieras (solo números, de 4 a 8 dígitos).</p><label for="ck">Nueva clave (opcional)</label><input type="text" id="ck" autocomplete="off" inputmode="numeric" pattern="[0-9]*" maxlength="8" oninput="this.value=this.value.replace(/[^0-9]/g,&quot;&quot;)"><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-a="cerrar">Cancelar</button><button class="btn p" data-a="clave2" data-r="'+esc(r)+'">Restablecer</button></div>'); break;
+    case 'clave2': act(call('restablecerClave', r, $('ck').value).then(function(x){
+        modal('<h2 style="font-size:18px">Clave restablecida</h2><p>Código <b>'+esc(x.codigo)+'</b>, nueva clave:</p><p style="font-size:34px;font-weight:700;letter-spacing:4px;margin:8px 0">'+esc(x.clave)+'</p><p class="muted">No se vuelve a mostrar. Las sesiones abiertas con la clave anterior siguen hasta que venzan o salgan.</p><div style="text-align:right"><button class="btn p" data-a="cerrar">Listo</button></div>'); })); break;
+  }
+});
+arrancar();
+
+/* ---------- botón flotante: ir al final / volver arriba ---------- */
+(function(){
+  var b = document.createElement('button');
+  b.id = 'irBtn'; b.type = 'button';
+  var ABAJO = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l5 5 5-5M7 13l5 5 5-5"/></svg>';
+  var ARRIBA = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11l5-5 5 5M7 17l5-5 5 5"/></svg>';
+  var subir = false;
+  function alto(){ return Math.max(document.documentElement.scrollHeight, document.body.scrollHeight); }
+  function ver(){
+    var largo = alto() > window.innerHeight + 80;
+    var tapado = (document.getElementById('modal') && document.getElementById('modal').style.display === 'flex') || document.querySelector('#drw.on');
+    b.classList.toggle('on', !!(largo && !tapado));
+    var s = window.scrollY > 150;
+    if (s !== subir || !b.innerHTML) {
+      subir = s; b.innerHTML = s ? ARRIBA : ABAJO;
+      b.title = s ? 'Volver arriba' : 'Ir al final'; b.setAttribute('aria-label', b.title);
+    }
+  }
+  b.addEventListener('click', function(){ window.scrollTo({ top: subir ? 0 : alto(), behavior: 'smooth' }); });
+  function poner(){ document.body.appendChild(b); ver(); }
+  if (document.body) poner(); else document.addEventListener('DOMContentLoaded', poner);
+  window.addEventListener('scroll', ver, { passive: true });
+  window.addEventListener('resize', ver);
+  setInterval(ver, 800);   // el contenido cambia al refrescar o cambiar de sección
+})();
+</script>
+</body>
+</html>

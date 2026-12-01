@@ -1,0 +1,106 @@
+<!-- Pantalla de ingreso. Se incluye desde Index.html (include_('Login')). Paleta: azul oscuro #1C2A33, turquesa #19CEA5, cian #00BBE9 -->
+<style>
+.lg{min-height:100vh;display:flex;flex-direction:column;background:#F4F6F8}
+.lg-brand{position:relative;overflow:hidden;color:#fff;background:linear-gradient(160deg,#243743 0%,#1C2A33 55%,#0E171D 100%);padding:34px 24px 74px;border-bottom:4px solid var(--tl);border-radius:0 0 30px 30px}
+.lg-brand:before,.lg-brand:after{content:"";position:absolute;border-radius:50%;pointer-events:none}
+.lg-brand:before{width:260px;height:260px;right:-90px;top:-110px;background:radial-gradient(circle,rgba(25,206,165,.38),rgba(25,206,165,0) 70%)}
+.lg-brand:after{width:220px;height:220px;left:-80px;bottom:-110px;background:radial-gradient(circle,rgba(0,187,233,.32),rgba(0,187,233,0) 70%)}
+.lg-bi{position:relative;z-index:1;max-width:460px;margin:0 auto}
+.lg-logo{display:flex;align-items:center;gap:12px}
+.lg-mark{width:50px;height:50px;border-radius:14px;background:linear-gradient(135deg,var(--tl),var(--cy));display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(25,206,165,.35);color:#0E171D}
+.lg-brand h1{font-size:25px;line-height:1.15;font-weight:800;letter-spacing:-.2px}
+.lg-brand small{display:block;color:#A9C4CF;font-size:13px;margin-top:2px}
+.lg-tag{margin:18px 0 0;font-size:16px;color:#D6E4EA;max-width:360px}
+.lg-feat{display:none;list-style:none;margin:26px 0 0;padding:0}
+.lg-feat li{display:flex;align-items:center;gap:12px;margin-bottom:14px;color:#E6F0F4;font-size:15px}
+.lg-feat i{flex:0 0 28px;height:28px;border-radius:50%;background:rgba(25,206,165,.18);color:var(--tl);display:flex;align-items:center;justify-content:center}
+.lg-main{flex:1;display:flex;justify-content:center;align-items:flex-start;padding:0 16px 28px}
+.lg-card{width:100%;max-width:420px;margin-top:-48px;position:relative;z-index:2;background:#fff;border:1px solid var(--bd);border-radius:18px;padding:26px 22px 22px;box-shadow:0 14px 34px rgba(28,42,51,.14)}
+.lg-card h2{font-size:21px;font-weight:800;color:var(--az)}
+.lg-card .sub{color:var(--gr);font-size:14px;margin:4px 0 18px}
+.lg-card label{display:block;margin:14px 0 6px;font-size:13px;font-weight:700;color:var(--az);letter-spacing:.2px}
+.lg-f{position:relative}
+.lg-f>svg.ic{position:absolute;left:13px;top:50%;margin-top:-10px;color:#6B7886;pointer-events:none}
+.lg-f input{height:50px;font-size:16px;padding:0 44px 0 42px;border:1.5px solid #B7C1CB;border-radius:12px;background:#FBFCFD;transition:border-color .15s,box-shadow .15s}
+.lg-f input:focus{outline:0;border-color:var(--tl);box-shadow:0 0 0 4px rgba(25,206,165,.22);background:#fff}
+#lk::-ms-reveal,#lk::-ms-clear{display:none}
+/* La clave es un campo de texto numérico (así Android e iPhone abren SOLO el teclado de números) y se oculta con puntos por CSS */
+#lk{-webkit-text-security:disc;text-security:disc;letter-spacing:2px}
+#lk.ver,#lk:placeholder-shown{-webkit-text-security:none;text-security:none;letter-spacing:0}   /* Edge/Windows trae su propio ojito: se oculta para dejar solo el nuestro */
+#lc{text-transform:uppercase}
+#lc::placeholder,#lk::placeholder{text-transform:none;color:#8794A1}
+.lg-eye{position:absolute;right:4px;top:50%;margin-top:-20px;width:40px;height:40px;border:0;background:none;color:#6B7886;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.lg-eye:hover{background:var(--grbg);color:var(--az)}
+.lg-go{width:100%;height:52px;margin-top:22px;border:0;border-radius:12px;background:linear-gradient(135deg,var(--tl),var(--tl2));color:#0E171D;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 8px 18px rgba(25,206,165,.35);transition:transform .1s,box-shadow .15s}
+.lg-go:hover{box-shadow:0 10px 22px rgba(25,206,165,.45)}
+.lg-go:active{transform:translateY(1px)}
+.lg-go:disabled{background:#DDE2E8;color:#5B6672;box-shadow:none}
+.lg-help{margin-top:18px;padding:12px 13px;border-radius:12px;background:var(--vdbg);color:var(--vd);font-size:13px;display:flex;gap:10px;align-items:flex-start}
+.lg-help svg{flex:0 0 18px;margin-top:1px}
+.lg-help b{color:#08523F}
+.lg-foot{text-align:center;color:#6B7886;font-size:12px;margin-top:16px}
+@media(min-width:860px){
+ .lg{flex-direction:row}
+ .lg-brand{flex:1 1 52%;display:flex;align-items:center;justify-content:center;border-radius:0 34px 34px 0;border-bottom:0;border-right:5px solid var(--tl);padding:48px 56px}
+ .lg-bi{max-width:470px;margin:0}
+ .lg-brand h1{font-size:34px}
+ .lg-tag{font-size:18px;max-width:none}
+ .lg-feat{display:block}
+ .lg-main{flex:1 1 48%;align-items:center;padding:32px}
+ .lg-card{margin-top:0;max-width:430px;padding:32px 30px 26px}
+}
+</style>
+<template id="tplLogin">
+<div class="lg">
+  <section class="lg-brand">
+    <div class="lg-bi">
+      <div class="lg-logo">
+        <div class="lg-mark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.8" fill="currentColor"/><circle cx="17" cy="18" r="1.8" fill="currentColor"/></svg></div>
+        <div><h1>Asistencia de reparto</h1><small>Ruta Sur S.A.C.</small></div>
+      </div>
+      <p class="lg-tag">Marca quién llegó y completa tu personal para salir a reparto.</p>
+      <ul class="lg-feat">
+        <li><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></i>Asistencia del día en un solo lugar</li>
+        <li><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></i>Aviso inmediato al administrador</li>
+        <li><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></i>Registro automático en el Excel</li>
+      </ul>
+    </div>
+  </section>
+  <section class="lg-main">
+    <div class="lg-card">
+      <h2>Iniciar sesión</h2>
+      <p class="sub">Ingresa con el código de tu transporte y tu clave.</p>
+      <form id="fLogin" autocomplete="on" novalidate>
+        <label for="lc">Código de transporte</label>
+        <div class="lg-f">
+          <svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.7-4 3.3-6 7-6s6.3 2 7 6"/></svg>
+          <input id="lc" type="text" placeholder="Ej. 6007" autocomplete="username" autocapitalize="characters" autocorrect="off" spellcheck="false" inputmode="text">
+        </div>
+        <label for="lk">Clave</label>
+        <div class="lg-f">
+          <svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>
+          <input id="lk" type="text" placeholder="Tu clave" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="numeric" pattern="[0-9]*" maxlength="8" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+          <button type="button" class="lg-eye" data-lg="ojo" aria-label="Mostrar u ocultar la clave"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        </div>
+        <button class="lg-go" type="submit">Ingresar <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </form>
+      <div class="lg-help"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><div>¿Olvidaste tu clave? Pide al administrador que la restablezca.</div></div>
+    </div>
+  </section>
+</div>
+</template>
+<script>
+/* Si el navegador no puede ocultar la clave con puntos por CSS, se usa el campo de contraseña de siempre. */
+function sinPuntos_(){ try { return !(window.CSS && (CSS.supports('-webkit-text-security','disc') || CSS.supports('text-security','disc'))); } catch(e){ return true; } }
+document.addEventListener('focusin', function(ev){ var k = ev.target; if (k && k.id === 'lk' && sinPuntos_() && k.type !== 'password' && !k.dataset.v) k.type = 'password'; });
+document.addEventListener('click', function(ev){
+  var b = ev.target.closest && ev.target.closest('[data-lg="ojo"]'); if (!b) return;
+  var k = document.getElementById('lk'); if (!k) return;
+  var ver;
+  if (k.type === 'password') { ver = true; k.dataset.v = '1'; k.type = 'text'; }        // navegador sin ocultado por CSS
+  else if (sinPuntos_()) { ver = false; delete k.dataset.v; k.type = 'password'; }
+  else { ver = !k.classList.contains('ver'); k.classList.toggle('ver', ver); }
+  b.style.color = ver ? 'var(--vd)' : '';
+  k.focus();
+});
+</script>

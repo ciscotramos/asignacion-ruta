@@ -261,8 +261,19 @@ body:has(.dbar) #irBtn{display:none!important}
 #modal .box{background:#fff;border-radius:14px;padding:20px;width:100%;max-width:520px}
 #irBtn{position:fixed;right:16px;bottom:18px;width:46px;height:46px;border-radius:50%;background:var(--az);color:#fff;border:2px solid var(--tl);display:none;align-items:center;justify-content:center;cursor:pointer;z-index:40;box-shadow:0 4px 14px rgba(0,0,0,.25);transition:opacity .2s}
 #irBtn.on{display:flex}#irBtn:focus-visible{outline:2px solid var(--tl);outline-offset:2px}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1B2530;color:#fff;border-radius:10px;padding:11px 16px;font-size:14px;display:none;z-index:60;max-width:92vw}
-#toast.err{background:var(--rj)}
+#toast{position:fixed;left:50%;top:12px;width:max-content;transform:translate(-50%,-8px);opacity:0;transition:opacity .2s,transform .2s;display:none;align-items:center;gap:8px;z-index:60;max-width:min(92vw,460px);box-sizing:border-box;padding:9px 16px 9px 12px;border-radius:22px;font-size:14px;font-weight:600;line-height:1.35;border:1px solid;box-shadow:0 4px 14px rgba(28,42,51,.08);pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast svg{flex:none}
+#toast.ok{background:#EDF8F4;color:#0B6E58;border-color:#C9EBDD}
+#toast.inf{background:#EEF4FB;color:#185FA5;border-color:#CFE0F3}
+#toast.err{background:#FDF1F1;color:#A32020;border-color:#F3CFCF;border-radius:12px;padding:10px 8px 12px 12px;width:min(92vw,420px);overflow:hidden;pointer-events:auto;align-items:flex-start}
+#toast.err svg{margin-top:1px}
+#toast .tm{flex:1;min-width:0}
+#toast .tx{flex:none;border:0;background:none;color:inherit;font-size:20px;line-height:1;width:26px;height:22px;cursor:pointer;opacity:.7;margin-top:-1px}
+#toast .tx:hover{opacity:1}
+#toast .tb{position:absolute;left:0;bottom:0;height:3px;width:100%;background:#E8A9A9;transform-origin:left;animation:tbar linear forwards}
+@keyframes tbar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@media(min-width:861px){#toast.err{left:auto;right:20px;transform:translate(0,-8px)}#toast.err.on{transform:translate(0,0)}}
 .ban{border-radius:12px;padding:12px 14px;font-size:14px;margin-bottom:12px}
 .ck{display:flex;align-items:center;gap:8px;padding:6px 4px;font-weight:400;margin:0;font-size:14px}
 .ck input{width:18px;height:18px}
@@ -328,7 +339,23 @@ var S = { sess: null, panel: null, vista: null, tab: 'rutas', ruta: null, det: n
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; }); }
 function $(id){ return document.getElementById(id); }
 function norm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''); }
-function toast(msg, err){ var t=$('toast'); t.textContent=msg; t.className=err?'err':''; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(function(){t.style.display='none';}, err?6000:3200); }
+/* Mensajes temporales: arriba (bajo la franja de la fecha), colores suaves.
+   Éxito (verde) e información (azul): pastilla 2 s. Error (rojo): tarjeta con X y barra de tiempo, 5 s. */
+function toast(msg, tipo){
+  var t = $('toast'); if (!t) return;
+  var err = tipo === true || tipo === 'err', cls = err ? 'err' : (tipo === 'info' ? 'inf' : 'ok');
+  var ic = { ok:'<path d="M20 6 9 17l-5-5"/>', inf:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', err:'<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16h.01"/>' }[cls];
+  var dur = err ? 5000 : 2200;
+  t.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ic+'</svg><span class="tm"></span>'+(err ? '<button type="button" class="tx" aria-label="Cerrar mensaje">&times;</button><span class="tb" style="animation-duration:'+dur+'ms"></span>' : '');
+  t.querySelector('.tm').textContent = msg;
+  var f = document.querySelector('.fstrip'), r = f ? f.getBoundingClientRect() : null;
+  t.style.top = Math.max(10, r && r.bottom > 0 ? r.bottom + 10 : 10) + 'px';
+  t.className = cls; t.setAttribute('role', err ? 'alert' : 'status');
+  t.style.display = 'flex'; void t.offsetWidth; t.classList.add('on');
+  var ocultar = function(){ t.classList.remove('on'); clearTimeout(toast.h); toast.h = setTimeout(function(){ t.style.display = 'none'; }, 220); };
+  if (err) t.querySelector('.tx').onclick = ocultar;
+  clearTimeout(toast.t); clearTimeout(toast.h); toast.t = setTimeout(ocultar, dur);
+}
 function call(fn){
   var args = Array.prototype.slice.call(arguments,1);
   if (fn !== 'login') args.unshift(S.sess && S.sess.token);
@@ -497,7 +524,7 @@ function transpHTML(){
     var ini = nom.split(/\s+/).filter(Boolean).slice(0,2).map(function(w){ return w.charAt(0); }).join('') || 'TR';
     return '<div class="hdr" style="flex-direction:column;align-items:stretch;gap:2px;padding:14px 20px;position:relative;border-bottom:0"><button class="mb" data-a="tmenu" aria-label="Abrir menú" style="position:absolute;top:10px;right:12px"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 7h14M9.5 12h9.5M5 17h14M5 12h.01"/></svg></i>Menú</button><div style="display:flex;align-items:center;gap:10px;margin-left:-20px;padding-right:56px"><img src="'+IMG_CAMION+'" alt="" style="width:112px;height:auto;flex:none;display:block"><div style="min-width:0"><div style="font-size:34px;font-weight:700;line-height:1.15">'+esc(S.sess.codigo)+'</div>'+sub+'</div></div>'+
     '<div id="drw" class="noprint der'+(S.tmenu?' on':'')+'"><div class="bk" data-a="menucerrar"></div><div class="pn"><div class="ph"><div class="av0">'+esc(ini)+'</div><div class="dt"><b>'+esc(nom)+'</b><small>'+esc(S.sess.codigo)+'</small>'+(placa ? '<small>Placa: '+esc(placa)+'</small>' : '')+'</div><button class="px" data-a="menucerrar" aria-label="Cerrar menú">&times;</button></div><nav></nav><div class="pf"><button class="it out" data-a="salir">'+IC.salir+'<span class="t">Cerrar sesión</span></button></div></div></div></div>'+
-    '<div style="background:var(--tl);color:var(--az);font-size:14px;font-weight:700;text-align:center;padding:6px 12px;display:flex;align-items:center;justify-content:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg>'+(d && d.fecha ? esc(fechaCap(d.fecha)) : 'Cargando…')+'</div>'; };
+    '<div class="fstrip" style="background:var(--tl);color:var(--az);font-size:14px;font-weight:700;text-align:center;padding:6px 12px;display:flex;align-items:center;justify-content:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg>'+(d && d.fecha ? esc(fechaCap(d.fecha)) : 'Cargando…')+'</div>'; };
   if (!d) return head('<div>'+esc((S.sess && S.sess.nombre) || '')+'</div><small>Cargando…</small>');
   if (d.noProgramada) return head('<div>'+esc((S.sess && S.sess.nombre) || '')+'</div>')+'<div class="wrap"><div class="col1"><div class="card" style="text-align:center;padding:26px 16px"><div style="font-size:18px;font-weight:700;color:var(--az);margin-bottom:6px">Hoy no tienes ruta</div><div class="muted" style="font-size:15px">'+esc(d.mensaje)+'</div></div></div></div>';
   var v = d.vista;
@@ -550,7 +577,7 @@ var SECC = [['rutas','Rutas de hoy'],['avisos','Notificaciones'],['reserva','Res
 function adminShell(){
   return '<div class="hdr" style="border-bottom:0;flex-wrap:nowrap"><div style="display:flex;align-items:center;gap:12px;min-width:0"><button class="mb" data-a="menu" aria-label="Abrir menú"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 7h14M5 12h9.5M5 17h14M19 12h.01"/></svg></i>Menú</button><div style="min-width:0"><h1 style="font-size:20px">Administración</h1><small id="hFecha"></small></div></div><div style="display:flex;gap:10px;align-items:center;margin-left:auto">'+
   '<button class="hib" data-a="sonido" id="bSon"></button><button class="hib" id="bNuevos" data-a="veravisos"></button></div></div>'+
-  '<div class="noprint" style="background:var(--tl);color:var(--az);font-size:14px;font-weight:700;text-align:center;padding:6px 12px;display:flex;align-items:center;justify-content:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg><span id="hDia">Cargando…</span></div>'+
+  '<div class="noprint fstrip" style="background:var(--tl);color:var(--az);font-size:14px;font-weight:700;text-align:center;padding:6px 12px;display:flex;align-items:center;justify-content:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg><span id="hDia">Cargando…</span></div>'+
   '<div class="sec noprint" id="secBar"></div><div id="main"></div>'+
   '<div id="drw" class="noprint"><div class="bk" data-a="menucerrar"></div><div class="pn"><div class="ph"><div class="av0">AD</div><div><b>Administrador</b><small id="drwUser"></small></div><button class="px" data-a="menucerrar" aria-label="Cerrar menú">&times;</button></div><nav id="drwNav"></nav><div class="pf"><button class="it out" data-a="salir">'+IC.salir+'<span class="t">Cerrar sesión</span></button></div></div></div>';
 }
@@ -599,7 +626,7 @@ function refrescarPanel(primera, sinDetalle){
     if (nuevoAviso) p.avisos.forEach(function(a){ if (a.id > S.visto && !a.leido && a.tipo !== 'INFO') hay = true; });
     S.visto = p.ultimoAviso;
     S.panel = p;
-    if (hay) { beep(); toast('Nuevo aviso en el panel'); }
+    if (hay) { beep(); toast('Nuevo aviso en el panel', 'info'); }
     cabecera();
     if (S.tab==='reserva') pintarReserva();
     if (S.tab==='faltas') pintarFaltas();

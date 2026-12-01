@@ -1693,8 +1693,39 @@ function consultarDni(token, dni) {
   return { existe: false, estado: r.estado, nombre: r.nombre || '', origen: r.origen || '', mensaje: r.mensaje || '' };
 }
 
+/**
+ * Un cambio de personal FIJO (Personal / Transportes) también se aplica HOY a las rutas que aún no finalizan
+ * la asistencia ni salieron: quien se quita pasa al instante a «Reserva de personal disponible» y quien se agrega
+ * entra hoy mismo a la ruta (si no está trabajando en otra). Las rutas ya finalizadas o en ruta lo verán desde mañana.
+ * Devuelve las rutas a las que se aplicó.
+ */
+function sincronizarHoy_(antes, adm) {
+  const c = cfg_(), fecha = hoy_(), todo = props_().getProperties(), pre = 'E_' + fecha + '_';
+  const aplicadas = [];
+  const sv = r => (antes.habit[r] || []).join(',') + '|' + ((antes.rutas.find(x => x.ruta === r) || {}).chofer || '');
+  const sn = r => (c.habit[r] || []).join(',') + '|' + ((c.rutas.find(x => x.ruta === r) || {}).chofer || '');
+  c.rutas.map(r => r.ruta).filter(r => sv(r) !== sn(r)).forEach(ruta => {
+    const raw = todo[pre + ruta]; if (!raw) return;          // la ruta aún no empezó hoy: tomará el personal nuevo al empezar
+    const st = JSON.parse(raw); if (st.ini || st.final) return;
+    const usados = {};
+    Object.keys(todo).forEach(k => { if (k.indexOf(pre) !== 0 || k === pre + ruta) return; try { const s = JSON.parse(todo[k]); usados[s.chofer] = 1; (s.ar || []).forEach(d => usados[d] = 1); } catch (e) {} });
+    const viejos = antes.habit[ruta] || [], nuevos = c.habit[ruta] || [];
+    const req = (c.rutas.find(x => x.ruta === ruta) || {}).req || 0;
+    const quitar = viejos.filter(d => nuevos.indexOf(d) < 0);
+    st.ar = st.ar.filter(d => quitar.indexOf(d) < 0); quitar.forEach(d => delete st.marca[d]);
+    nuevos.forEach(d => { if (st.ar.indexOf(d) < 0 && !usados[d] && st.ar.length < req) st.ar.push(d); });
+    const chA = (antes.rutas.find(x => x.ruta === ruta) || {}).chofer || '', chN = (c.rutas.find(x => x.ruta === ruta) || {}).chofer || '';
+    if (chA !== chN && st.chofer === chA && chN && !usados[chN]) { delete st.marca[chA]; st.chofer = chN; }
+    st.notas = st.notas || [];
+    st.notas.push('Cambio de personal fijo aplicado hoy (' + (adm || 'ADM') + ' ' + hora_().slice(0, 5) + ')');
+    setEstado_(fecha, ruta, st);
+    aplicadas.push(ruta);
+  });
+  return aplicadas;
+}
+
 function guardarPersona(token, p) {
-  sesion_(token, 'ADMIN');
+  const ses = sesion_(token, 'ADMIN');
   return conLock_(() => {
     const dni = String(p.dni || '').trim();
     const nombre = String(p.nombre || '').trim().replace(/\s+/g, ' ').toUpperCase();
@@ -1744,6 +1775,7 @@ function guardarPersona(token, p) {
     });
     if (!hallado) editarPersonal_(() => {}, { DNI: dni, Nombre: nombre, Cargo: cargo, Ruta: rutaCol, Activo: activo });
     limpiarCfg_();
+    try { sincronizarHoy_(c, ses && ses.codigo); } catch (e) { Logger.log('sincronizarHoy: ' + e.message); }
     return listarPersonal(token);
   });
 }
@@ -1771,7 +1803,7 @@ function listarTransportes(token) {
 }
 
 function guardarTransporte(token, t) {
-  sesion_(token, 'ADMIN');
+  const ses = sesion_(token, 'ADMIN');
   return conLock_(() => {
     const ruta = String(t.ruta || '').trim().toUpperCase();
     if (!/^[A-Z0-9]{2,10}$/.test(ruta)) throw new Error('Código inválido (2 a 10 letras o números).');
@@ -1821,9 +1853,14 @@ function guardarTransporte(token, t) {
       });
     }
     limpiarCfg_();
+    let aviso = '';
+    if (conPersonal) {
+      try { sincronizarHoy_(c, ses && ses.codigo); } catch (e) { Logger.log('sincronizarHoy: ' + e.message); }
+      try { const st = JSON.parse(props_().getProperty('E_' + hoy_() + '_' + real) || 'null'); if (st && (st.ini || st.final)) aviso = 'La ruta ' + real + (st.ini ? ' ya salió' : ' ya finalizó la asistencia') + ' hoy: el cambio de personal se aplica desde mañana.'; } catch (e) {}
+    }
     let claveNueva = '';
     if (t.nuevo) { claveNueva = claveAzar_(); fijarClave_(real, 'TRANSPORTE', 'Transporte ' + real, claveNueva); }
-    return { lista: listarTransportes(token), claveNueva: claveNueva };
+    return { lista: listarTransportes(token), claveNueva: claveNueva, aviso: aviso };
   });
 }
 

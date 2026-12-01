@@ -78,6 +78,7 @@ td{padding:9px 10px;border-bottom:1px solid #EEF1F4;vertical-align:top}
 .pr button:disabled{opacity:.55}
 .btn.sm{padding:6px 10px;font-size:13px;min-height:0}
 .repw{padding:16px}
+.repbar .rfdia{white-space:nowrap}@media(max-width:720px){.repbar .rfdia{display:none}}
 .repbar{display:flex;gap:8px;align-items:center;padding:10px;margin:0 auto 12px;max-width:760px}
 .ibtn{height:46px;flex:none;border:1px solid #C8D1D7;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;padding:0 14px;font:inherit;font-size:14px;font-weight:600;color:var(--az);white-space:nowrap}
 .ibtn:hover{background:#F1F5F7}.ibtn:focus-visible{outline:2px solid var(--tl);outline-offset:1px}
@@ -903,7 +904,7 @@ function pintarReserva(){
 function pintarReporte(){
   var hoy = (S.panel && S.panel.fecha) || '';
   if (!S.repFecha) S.repFecha = hoy;
-  $('main').innerHTML = '<div class="repw"><div class="card noprint repbar"><div style="flex:1;min-width:0;position:relative"><input type="hidden" id="rf" value="'+esc(S.repFecha)+'"><button type="button" class="calbtn" id="rfBtn" data-a="calab" aria-haspopup="dialog" aria-label="Fecha del reporte"><span id="rfTxt">'+esc(fechaCorta(S.repFecha))+'</span>'+IC_CAL+'</button><div id="calPop" class="calpop" role="dialog" aria-label="Elegir fecha"></div></div>'+
+  $('main').innerHTML = '<div class="repw"><div class="card noprint repbar"><div style="flex:1;min-width:0;position:relative"><input type="hidden" id="rf" value="'+esc(S.repFecha)+'"><button type="button" class="calbtn" id="rfBtn" data-a="calab" aria-haspopup="dialog" aria-label="Fecha del reporte"><span id="rfTxt">'+fechaBoton(S.repFecha)+'</span>'+IC_CAL+'</button><div id="calPop" class="calpop" role="dialog" aria-label="Elegir fecha"></div></div>'+
   '<button class="ibtn" data-a="repcsv" title="Descargar asignación de personal" aria-label="Descargar asignación de personal"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z" fill="#1E7B4F"/><path d="M15 2v5h5" fill="#5FB98A"/><rect x="7.5" y="10" width="9" height="8" rx=".6" fill="#fff"/><path d="M7.5 12.7h9M7.5 15.3h9M10.5 10v8M13.5 10v8" stroke="#1E7B4F" stroke-width="1"/></svg><span class="ibt">Descargar reporte</span></button><button class="ibtn" data-a="repcomp" title="Compartir reporte y faltas en un solo Excel" aria-label="Compartir reporte y faltas"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#185FA5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span class="ibt">Compartir</span></button><button class="ibtn" data-a="repfal" title="Descargar faltas del día" aria-label="Descargar faltas del día"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C62828" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M3 21v-1a6 6 0 0 1 9.5-4.9M16 16l5 5M21 16l-5 5"/></svg><span class="ibt">Descargar faltas</span></button></div><div id="repBox"><div class="muted">Cargando…</div></div></div>';
   if (S.rep) pintarRepBox(); else cargarReporte();
 }
@@ -956,6 +957,8 @@ var ICM = {
 var IC_CAL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg>';
 var DIAS = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 var MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+/** Fecha del botón del reporte: en celular se oculta el nombre del día para ahorrar espacio. */
+function fechaBoton(f){ var t = fechaCorta(f), i = t.indexOf(', '); return i < 0 ? esc(t) : '<span class="rfdia">'+esc(t.slice(0, i+2))+'</span>'+esc(t.slice(i+2)); }
 function fechaCorta(f){ if (!f) return 'Elegir fecha'; var p = f.split('-'), dt = new Date(+p[0], +p[1]-1, +p[2]); return DIAS[dt.getDay()]+', '+p[2]+'/'+p[1]+'/'+p[0]; }
 /** Calendario propio (domingos en rojo, sin fechas futuras). */
 function calPintar(){
@@ -980,11 +983,11 @@ function cargarReporte(){
   var hoyP = (S.panel && S.panel.fecha) || '';
   if (!f) { toast('Elige una fecha.', true); return; }
   if (hoyP && f > hoyP) { f = hoyP; if ($('rf')) $('rf').value = f; toast('Solo puedes consultar hasta hoy.', true); }
-  if ($('rfTxt')) $('rfTxt').textContent = fechaCorta(f);
+  if ($('rfTxt')) $('rfTxt').innerHTML = fechaBoton(f);
   S.repFecha = f; S.rep = null; S.repFil = null;
   if ($('repBox')) $('repBox').innerHTML = '<div class="muted">Cargando reporte del '+esc(f)+'…</div>';
   var pedida = f;
-  call('reporteDia', f).then(function(r){ if (S.repFecha !== pedida) return; S.rep = r; pintarRepBox(); }).catch(function(e){ if ($('repBox')) $('repBox').innerHTML = ''; toast(e.message, true); });
+  call('reporteDia', f).then(function(r){ if (S.repFecha !== pedida) return; S.rep = r; pintarRepBox(); precargarFaltas(r.fecha); }).catch(function(e){ if ($('repBox')) $('repBox').innerHTML = ''; toast(e.message, true); });
 }
 /** Reporte en celular: una tarjeta por ruta (incidencias plegadas). */
 function repTarjetas(r){
@@ -1124,40 +1127,49 @@ function faltasDatos(r){
   if (!filas.length) filas = [[r.fecha,'','Sin faltas registradas','','','','','','','']];
   return { cab: cab, filas: filas };
 }
+/** Las faltas se piden por adelantado: así, al tocar Compartir, el menú se abre al instante
+    (los navegadores solo permiten compartir unos segundos después del toque). */
+function precargarFaltas(fecha){
+  call('reporteFaltas', fecha).then(function(rf){ S.repFal = { fecha: fecha, r: rf, t: Date.now() }; }).catch(function(){});
+}
 /** Compartir: un solo Excel con dos hojas (asignación de personal y faltas) por WhatsApp, correo, etc. */
 function compartirReporte(){
   var r = S.rep; if (!r) { toast('Primero abre el reporte.', true); return; }
-  act(call('reporteFaltas', r.fecha).then(function(rf){
-    var a = repDatos(r), f = faltasDatos(rf);
-    var nombre = 'Reporte_personal_'+r.fecha+'.xlsx';
-    var blob = xlsxLibro([{ nombre: 'Asignación '+r.fecha, cab: a.cab, filas: a.filas }, { nombre: 'Faltas '+r.fecha, cab: f.cab, filas: f.filas }]);
-    var tipo = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', archivo = null;
-    try { archivo = new File([blob], nombre, { type: tipo }); } catch (e) {}
-    var datos = archivo ? { files: [archivo], title: 'Reporte de personal '+fechaCorta(r.fecha), text: 'Reporte de personal asignado y faltas del '+fechaCorta(r.fecha)+'.' } : null;
-    var bajar = function(msg){
-      try { var l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = nombre; document.body.appendChild(l); l.click(); l.remove(); toast(msg, 'info'); }
-      catch (e) { toast('No se pudo generar el archivo.', true); }
+  var c = S.repFal;
+  if (c && c.fecha === r.fecha && Date.now() - c.t < 90000) { compartirConFaltas(r, c.r); precargarFaltas(r.fecha); return; }
+  act(call('reporteFaltas', r.fecha).then(function(rf){ S.repFal = { fecha: r.fecha, r: rf, t: Date.now() }; compartirConFaltas(r, rf); }));
+}
+function compartirConFaltas(r, rf){
+  var a = repDatos(r), f = faltasDatos(rf);
+  var nombre = 'Reporte_personal_'+r.fecha+'.xlsx';
+  var blob = xlsxLibro([{ nombre: 'Asignación '+r.fecha, cab: a.cab, filas: a.filas }, { nombre: 'Faltas '+r.fecha, cab: f.cab, filas: f.filas }]);
+  var tipo = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', archivo = null;
+  try { archivo = new File([blob], nombre, { type: tipo }); } catch (e) {}
+  var datos = archivo ? { files: [archivo], title: 'Reporte de personal '+fechaCorta(r.fecha), text: 'Reporte de personal asignado y faltas del '+fechaCorta(r.fecha)+'.' } : null;
+  var bajar = function(msg){
+    try { var l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = nombre; document.body.appendChild(l); l.click(); l.remove(); toast(msg, 'info'); }
+    catch (e) { toast('No se pudo generar el archivo.', true); }
+  };
+  var NO = 'Este navegador no permite compartir: se descargó el archivo para que lo envíes.';
+  var SIN_PORTADA = 'Para compartir, abre el sistema desde ciscotramos.github.io/asignacion-ruta. Se descargó el archivo.';
+  var local = function(msg){
+    if (datos && navigator.share && (!navigator.canShare || navigator.canShare(datos))) {
+      return navigator.share(datos).catch(function(e){ if (!e || e.name !== 'AbortError') bajar(msg || NO); });
+    }
+    bajar(msg || NO);
+  };
+  if (!datos) { bajar(NO); return; }
+  if (typeof ArDescargas !== 'undefined') return local();   // app Android: menú nativo de compartir
+  // Web: el marco de Google no deja compartir; se pide a la portada (GitHub Pages) que lo haga.
+  try {
+    var ch = new MessageChannel(), atendido = false;
+    var sinPortada = setTimeout(function(){ if (!atendido) { atendido = true; local(SIN_PORTADA); } }, 1200);
+    ch.port1.onmessage = function(ev){
+      if (ev.data === 'recibido') { clearTimeout(sinPortada); atendido = true; return; }
+      if (ev.data === 'error') bajar('El navegador no abrió el menú de compartir: se descargó el archivo para que lo envíes.');
     };
-    var NO = 'Este navegador no permite compartir: se descargó el archivo para que lo envíes.';
-    var local = function(){
-      if (datos && navigator.share && (!navigator.canShare || navigator.canShare(datos))) {
-        return navigator.share(datos).catch(function(e){ if (!e || e.name !== 'AbortError') bajar(NO); });
-      }
-      bajar(NO);
-    };
-    if (!datos) { bajar(NO); return; }
-    if (typeof ArDescargas !== 'undefined') return local();   // app Android: menú nativo de compartir
-    // Web: el marco de Google no deja compartir; se pide a la portada (GitHub Pages) que lo haga.
-    try {
-      var ch = new MessageChannel(), atendido = false;
-      var sinPortada = setTimeout(function(){ if (!atendido) { atendido = true; local(); } }, 1200);
-      ch.port1.onmessage = function(ev){
-        if (ev.data === 'recibido') { clearTimeout(sinPortada); atendido = true; return; }
-        if (ev.data === 'error') bajar(NO);
-      };
-      window.top.postMessage({ ar: 'compartir', archivo: archivo, title: datos.title, text: datos.text }, '*', [ch.port2]);
-    } catch (e) { local(); }
-  }));
+    window.top.postMessage({ ar: 'compartir', archivo: archivo, title: datos.title, text: datos.text }, '*', [ch.port2]);
+  } catch (e) { local(); }
 }
 function descargarFaltas(fecha){
   act(call('reporteFaltas', fecha).then(function(r){

@@ -121,6 +121,7 @@ html{scrollbar-gutter:stable}
 .tbr:hover{box-shadow:0 4px 14px rgba(28,42,51,.08)}
 .tbr.inc{border-left-color:#E5A23A}
 .tbc{font-size:18px}
+.tlink{display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-size:12.5px;font-weight:700;color:#185FA5;text-decoration:none}.tlink:hover{text-decoration:underline}.tlink svg{width:16px;height:16px}
 /* Tablet (721–1199 px): columnas más angostas y botones en columna para que nada se salga de la pantalla */
 @media(min-width:721px) and (max-width:1199px){
  .tbh,.tbr{grid-template-columns:70px minmax(120px,1fr) minmax(160px,1.5fr) 72px 118px;gap:10px;padding-left:12px;padding-right:12px}
@@ -1245,33 +1246,50 @@ function tablaPersonal(){
     (l.length > vis.length ? '<div class="muted" style="margin-top:8px">Se muestran '+vis.length+' de '+l.length+'. Usa Buscar para encontrar a los demás.</div>' : '');
 }
 function formPersona(p, nuevo){
-  var rutas = S.panel ? (S.panel.todasRutas || S.panel.rutas.map(function(r){ return r.ruta; })) : [];
   modal('<h2 style="font-size:18px">'+(nuevo?'Agregar colaborador':'Editar colaborador')+'</h2>'+
   '<label for="pd">DNI</label><input type="text" id="pd" value="'+esc(p.dni)+'" '+(nuevo?'':'disabled')+' inputmode="numeric" maxlength="12" autocomplete="off"><div id="pdInfo" class="muted" style="margin-top:4px;min-height:18px"></div>'+
   '<label for="pn">Nombre completo (apellidos y nombres)</label><input type="text" id="pn" value="'+esc(p.nombre)+'">'+
   '<label for="pc">Cargo</label><select id="pc">'+['AUXILIAR','CONDUCTOR','SUPERVISOR'].map(function(c){ return '<option'+(p.cargo===c?' selected':'')+'>'+c+'</option>'; }).join('')+'</select>'+
-  '<label for="pr">Ruta habitual (solo auxiliares)</label><select id="pr"><option value="Reserva">Reserva (sin ruta fija)</option>'+rutas.map(function(r){ return '<option'+(p.ruta===r?' selected':'')+'>'+esc(r)+'</option>'; }).join('')+'</select>'+
-  '<div id="pasigBox" style="display:none"><label for="pasig">Asignación</label><select id="pasig"><option value="">Sin asignación</option><option value="ACERCAMIENTO"'+(p.ruta==='ACERCAMIENTO'?' selected':'')+'>Acercamiento (movilidad de personal)</option></select></div>'+
-  '<p class="muted" id="prNota"></p>'+
-  '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-a="cerrar">Cancelar</button><button class="btn p" data-a="guardarp" data-n="'+(nuevo?1:0)+'" data-act="'+(p.activo===false?'NO':'SI')+'">Guardar</button></div>');
-  S.prOrig = { cargo: p.cargo, ruta: p.ruta };
+  '<label for="pr">Ruta asignada</label><select id="pr"></select>'+
+  '<p class="muted" id="prNota" style="margin-top:6px"></p><div id="prConf"></div>'+
+  '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" data-a="cerrar">Cancelar</button><button class="btn p" id="prGuardar" data-a="guardarp" data-n="'+(nuevo?1:0)+'" data-act="'+(p.activo===false?'NO':'SI')+'">Guardar</button></div>');
+  S.prOrig = { dni: p.dni, cargo: p.cargo, ruta: p.ruta || '' };
+  S.prSel = p.ruta || '';
   prSync();
 }
-/** Ruta habitual solo para auxiliares: con otro cargo el campo se bloquea y se explica. */
+/** Opciones de «Ruta asignada» según el cargo: una sola ruta por colaborador. Muestra quién ya está en cada ruta. */
 function prSync(){
   var pc = $('pc'), pr = $('pr'), nota = $('prNota'); if (!pc || !pr) return;
-  var aux = pc.value === 'AUXILIAR', o = S.prOrig || {};
-  var lidera = o.cargo !== 'AUXILIAR' && o.ruta && o.ruta !== 'ACERCAMIENTO' && o.ruta !== 'Reserva';
-  var ab = $('pasigBox'); if (ab) ab.style.display = (pc.value === 'CONDUCTOR' && !lidera) ? '' : 'none';
-  pr.disabled = !aux;
-  if (aux) { if (pr.value === '' ) pr.value = 'Reserva'; if (o.cargo !== 'AUXILIAR' && pr.querySelector('option[value="Reserva"]')) pr.value = 'Reserva'; nota.textContent = ''; }
-  else {
-    pr.value = 'Reserva';
-    var lider = lidera ? o.ruta : '';
-    nota.textContent = pc.value === 'SUPERVISOR'
-      ? (lider ? 'Responsable de la ruta '+lider+'. ' : '') + 'Los supervisores no tienen ruta habitual de auxiliar; si un supervisor debe ser responsable de una ruta (por ejemplo ANEXO), se asigna en «Transportes y claves».'
-      : (lider ? 'Es el conductor responsable de la ruta '+lider+'. La ruta de un conductor se asigna en «Transportes y claves».' : 'Acercamiento: conduce la movilidad del personal (no figura como disponible en la reserva). La ruta de un camión se asigna en «Transportes y claves».');
+  var cargo = pc.value, o = S.prOrig || {}, yo = o.dni;
+  if (pr.options.length) S.prSel = pr.value;
+  var rutas = S.panel ? (S.panel.todasRutas || S.panel.rutas.map(function(r){ return r.ruta; })) : [];
+  var per = (S.personal || []).filter(function(x){ return x.activo && x.dni !== yo; });
+  var resp = {}, nAux = {};
+  per.forEach(function(x){ if (!x.ruta || x.ruta==='Reserva' || x.ruta==='ACERCAMIENTO') return; if (x.cargo==='AUXILIAR') nAux[x.ruta] = (nAux[x.ruta]||0)+1; else resp[x.ruta] = x.nombre; });
+  var ops;
+  if (cargo === 'AUXILIAR') {
+    ops = [['Reserva','Reserva (sin ruta fija)']].concat(rutas.map(function(r){ return [r, r+'  |  '+(nAux[r]||0)+' AR fijos']; }));
+  } else {
+    ops = [['', cargo==='CONDUCTOR' ? 'Sin ruta (disponible en la reserva)' : 'Sin ruta']]
+      .concat(cargo==='CONDUCTOR' ? [['ACERCAMIENTO','Acercamiento (movilidad del personal)']] : [])
+      .concat(rutas.map(function(r){ return [r, r+'  |  '+(resp[r] ? 'responsable: '+resp[r] : 'sin responsable')]; }));
   }
+  var sel = S.prSel;
+  if (cargo === 'AUXILIAR' && (!sel || sel === 'ACERCAMIENTO')) sel = 'Reserva';
+  if (cargo !== 'AUXILIAR' && sel === 'Reserva') sel = '';
+  if (cargo !== 'CONDUCTOR' && sel === 'ACERCAMIENTO') sel = '';
+  pr.innerHTML = ops.map(function(x){ return '<option value="'+esc(x[0])+'"'+(x[0]===sel?' selected':'')+'>'+esc(x[1])+'</option>'; }).join('');
+  if (pr.value !== sel) pr.value = ops[0][0];
+  S.prSel = pr.value;
+  var v = pr.value, t = '';
+  if (cargo === 'AUXILIAR') t = v === 'Reserva' ? 'Queda en la reserva: se puede asignar a cualquier ruta el día que haga falta.' : 'Auxiliar fijo de la ruta '+v+'.';
+  else if (v === 'ACERCAMIENTO') t = 'Conduce la movilidad del personal: no figura como disponible en la reserva.';
+  else if (!v) t = cargo === 'CONDUCTOR' ? 'Sin ruta: queda disponible para reemplazos.' : 'Sin ruta asignada.';
+  else t = resp[v] ? 'Ojo: la ruta '+v+' ya tiene responsable ('+resp[v]+'). Si guardas, te pediremos confirmar el cambio.' : 'Será el responsable de la ruta '+v+'.';
+  nota.textContent = t;
+  nota.style.color = (cargo !== 'AUXILIAR' && v && v !== 'ACERCAMIENTO' && resp[v]) ? 'var(--am)' : '';
+  if ($('prConf')) $('prConf').innerHTML = '';   // si cambia algo, la confirmación se vuelve a pedir
+  var g = $('prGuardar'); if (g) { g.textContent = 'Guardar'; g.removeAttribute('data-conf'); }
 }
 
 /** Al escribir un DNI nuevo: avisa si ya existe y, si no, trae el nombre desde Decolecta. */
@@ -1324,28 +1342,26 @@ function tablaTransportes(){
   bsqCount('bt', l.length);
   var ars = function(x){ var h = x.ar.map(function(a){ return '<div class="tar"><span class="rvav" style="width:28px;height:28px;font-size:11px">'+esc(ini(a.nombre))+'</span><span>'+esc(a.nombre)+'</span></div>'; }).join('');
     for (var k = x.ar.length; k < x.req; k++) h += '<div class="tar" style="color:#A32D2D"><span class="rvav" style="width:28px;height:28px;background:#fff;border:1px dashed #C62828;color:#C62828">+</span><span>Falta 1 AR fijo</span></div>';
-    return h || '<div class="tar muted">Sin auxiliares</div>'; };
+    h = h || '<div class="tar muted">Sin auxiliares</div>';
+    // El personal se asigna solo en «Gestionar personal»: aquí se ve, y el enlace lleva a esa ruta ya filtrada.
+    return h + '<a href="#" class="tlink" data-a="irpers" data-r="'+esc(x.ruta)+'">'+ICM.gente+(x.ar.length < x.req || !x.choferNombre ? 'Asignar en Gestionar personal' : 'Cambiar en Gestionar personal')+' →</a>'; };
   $('tbT').innerHTML = !l.length ? '<div class="card muted">Nadie coincide.</div>' :
     '<div class="pscards tcards">'+l.map(function(x){ return '<div class="card tcard"><div class="rch" style="padding:0"><span class="rcod">'+esc(x.ruta)+'</span>'+arCh(x)+'<span style="margin-left:auto">'+acc(x)+'</span></div>'+
       '<div class="rcres">'+ICM.volante+'<b>'+esc(x.choferNombre||'Sin responsable')+'</b></div><div style="margin-top:6px">'+ars(x)+'</div></div>'; }).join('')+'</div>'+
     '<div class="psdesk tbloq"><div class="tbh"><span>CÓDIGO</span><span>RESPONSABLE</span><span>AUXILIARES FIJOS</span><span>AR</span><span></span></div>'+
     l.map(function(x){ return '<div class="tbr'+(x.ar.length < x.req ? ' inc' : '')+'"><b class="tbc">'+esc(x.ruta)+'</b><span class="rcres" style="margin:0">'+ICM.volante+'<span>'+esc(x.choferNombre||'Sin responsable')+'</span></span><div>'+ars(x)+'</div><div>'+arCh(x)+'</div><div style="white-space:nowrap">'+acc(x, true)+'</div></div>'; }).join('')+'</div>';
 }
+/** Transporte: aquí solo el código y los AR requeridos. Quién va en la ruta se asigna en «Gestionar personal». */
 function formTransporte(x, nuevo){
-  var t = S.transp, sel = {}; x.ar.forEach(function(a){ sel[a.dni] = 1; });
-  var propia = nuevo ? '' : x.ruta;
-  var libresCh = t.choferes.filter(function(c){ return !c.ruta || c.ruta === propia; });
-  var libresAr = t.auxiliares.filter(function(a){ return !a.ruta || a.ruta === propia; });
+  var per = nuevo ? '' : '<label>Personal de la ruta</label><div style="border:1px solid var(--bd);border-radius:10px;padding:8px 10px;background:#F7F9FA">'+
+    '<div class="tar">'+ICM.volante+'<b>'+esc(x.choferNombre||'Sin responsable')+'</b>'+(x.choferNombre?'<span class="muted" style="font-size:12px">responsable</span>':'')+'</div>'+
+    (x.ar.length ? x.ar.map(function(a){ return '<div class="tar"><span class="rvav" style="width:26px;height:26px;font-size:10px">'+esc(String(a.nombre||'').split(/\s+/).slice(0,2).map(function(w){ return w.charAt(0); }).join(''))+'</span><span>'+esc(a.nombre)+'</span></div>'; }).join('') : '<div class="tar muted">Sin auxiliares fijos</div>')+'</div>'+
+    '<div class="muted" style="margin-top:6px">Para cambiar quién va en esta ruta, usa <a href="#" data-a="irpers" data-r="'+esc(x.ruta)+'" style="color:#185FA5;font-weight:700">Gestionar personal →</a></div>';
   modal('<h2 style="font-size:18px">'+(nuevo?'Crear código de transporte':'Editar transporte '+esc(x.ruta))+'</h2>'+
-  '<label for="tr">Código</label><input type="text" id="tr" value="'+esc(x.ruta)+'" '+(nuevo?'':'disabled')+'>'+
-  '<label for="tc">Responsable predeterminado</label><select id="tc"><option value="">— elegir —</option>'+libresCh.map(function(c){ return '<option value="'+esc(c.dni)+'"'+(c.dni===x.chofer?' selected':'')+'>'+esc(c.nombre)+' ('+esc(c.cargo)+')'+(c.acerca?' | Acercamiento':'')+'</option>'; }).join('')+'</select>'+
-  '<div class="muted" style="margin-top:4px">Solo conductores o supervisores activos que no están en otro transporte ('+libresCh.length+' disponibles). Salen de la hoja Personal.</div>'+
-  '<label for="tq">AR requeridos</label><input type="number" id="tq" min="0" max="5" value="'+x.req+'">'+
-  '<label for="tb" style="display:flex;justify-content:space-between"><span>AR predeterminados</span><span id="tcnt"></span></label><input type="text" id="tb" placeholder="Filtrar la lista">'+
-  '<div id="tl" style="max-height:200px;overflow:auto;border:1px solid var(--bd);border-radius:9px;padding:4px 8px;margin-top:6px">'+(libresAr.map(function(a){ return '<label class="ck" data-n="'+esc(norm(a.nombre))+'"><input type="checkbox" value="'+esc(a.dni)+'"'+(sel[a.dni]?' checked':'')+'> '+esc(a.nombre)+'</label>'; }).join('') || '<div class="muted" style="padding:8px">No hay auxiliares libres.</div>')+'</div>'+
-  '<div class="muted" style="margin-top:4px">Solo aparecen auxiliares libres (sin transporte). Máximo: los AR requeridos.</div>'+
-  '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="btn" data-a="cerrar">Cancelar</button><button class="btn p" data-a="guardart" data-n="'+(nuevo?1:0)+'">Guardar</button></div>');
-  limiteAr();
+  '<label for="tr">Código</label><input type="text" id="tr" value="'+esc(x.ruta)+'" '+(nuevo?'placeholder="Ej. 6063" autocapitalize="characters"':'disabled')+'>'+
+  '<label for="tq">AR requeridos</label><input type="number" id="tq" min="0" max="5" value="'+x.req+'" inputmode="numeric" style="max-width:120px">'+
+  (nuevo ? '<div class="muted" style="margin-top:10px">'+ICM.llave+' Se genera su clave de 4 dígitos al crear.</div><div class="muted" style="margin-top:4px">Luego asigna el conductor responsable y los auxiliares en <b style="color:#185FA5">Gestionar personal</b> (campo «Ruta asignada»).</div>' : per)+
+  '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" data-a="cerrar">Cancelar</button><button class="btn p" data-a="guardart" data-n="'+(nuevo?1:0)+'">'+(nuevo?'Crear':'Guardar')+'</button></div>');
 }
 /** Contador y tope de AR predeterminados según los AR requeridos. */
 function limiteAr(ev){
@@ -1379,7 +1395,7 @@ document.addEventListener('change', function(ev){
     if (ev.target.value) cargarReporte();
     return;
   }
-  if (ev.target.id === 'pc') { prSync(); return; }
+  if (ev.target.id === 'pc' || ev.target.id === 'pr') { prSync(); return; }
   if (ev.target.closest && ev.target.closest('#tl')) limiteAr(ev);
 });
 document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape') { S.tmenu = false; menuAbrir(false); calAbrir(false); } });
@@ -1476,9 +1492,15 @@ document.addEventListener('click', function(ev){
     case 'nuevap': S.autoName = false; S.dniSeq = (S.dniSeq || 0) + 1; formPersona({dni:'',nombre:'',cargo:'AUXILIAR',ruta:'Reserva'}, true); break;
     case 'editp': formPersona(S.personal.filter(function(p){ return p.dni===d; })[0], false); break;
     case 'guardarp': {
-      var p0 = { dni: $('pd').value, nombre: $('pn').value, cargo: $('pc').value, ruta: $('pr').value, activo: el.getAttribute('data-act'), nuevo: el.getAttribute('data-n')==='1' };
-      if ($('pasigBox') && $('pasigBox').style.display !== 'none') p0.asig = $('pasig').value; else if ($('pc').value !== 'CONDUCTOR') p0.asig = '';
-      act(call('guardarPersona', p0).then(function(l){ S.personal = l; S.transp = null; cerrar(); tablaPersonal(); }), 'Guardado'); break; }
+      var p0 = { dni: $('pd').value, nombre: $('pn').value, cargo: $('pc').value, ruta: $('pr').value, activo: el.getAttribute('data-act'), nuevo: el.getAttribute('data-n')==='1', confirmado: el.getAttribute('data-conf')==='1' };
+      p0.asig = p0.ruta === 'ACERCAMIENTO' ? 'ACERCAMIENTO' : '';
+      act(call('guardarPersona', p0).then(function(l){ S.personal = l; S.transp = null; cerrar(); tablaPersonal(); toast('Guardado'); }).catch(function(e){
+        var m = /^CONFIRMAR\|([\s\S]*)/.exec(e.message || '');
+        if (!m) throw e;
+        // Cambio que afecta a otra persona o ruta: se explica dentro del formulario y se pide confirmar.
+        if ($('prConf')) $('prConf').innerHTML = '<div class="ban" style="background:var(--ambg);border:1px solid #E5B25A;color:#5C3A00;margin-top:8px">'+esc(m[1])+'</div>';
+        var g = $('prGuardar'); if (g) { g.textContent = 'Confirmar y guardar'; g.setAttribute('data-conf','1'); }
+      })); break; }
     case 'bajap': case 'altap': {
       var pp = S.personal.filter(function(p){ return p.dni===d; })[0];
       ask(a==='bajap'?'Dar de baja':'Reactivar', pp.nombre+(a==='bajap'?' dejará de aparecer en la asignación y la reserva.':' volverá a estar activo.'), 'Confirmar').then(function(ok){
@@ -1487,12 +1509,12 @@ document.addEventListener('click', function(ev){
     case 'nuevot': formTransporte({ruta:'',chofer:'',req:3,ar:[]}, true); break;
     case 'editt': formTransporte(S.transp.transportes.filter(function(x){ return x.ruta===r; })[0], false); break;
     case 'guardart': {
-      var ars = Array.prototype.map.call(document.querySelectorAll('#tl input:checked'), function(i){ return i.value; });
-      var t0 = { ruta: $('tr').value, chofer: $('tc').value, req: $('tq').value, ar: ars, nuevo: el.getAttribute('data-n')==='1' };
+      var t0 = { ruta: $('tr').value, req: $('tq').value, nuevo: el.getAttribute('data-n')==='1' };
       act(call('guardarTransporte', t0).then(function(x){
         S.transp = x.lista; S.personal = null; cerrar(); pintarTransportes();
         if (x.claveNueva) modal('<h2 style="font-size:18px">Transporte creado</h2><p>Clave inicial del código <b>'+esc(t0.ruta.toUpperCase())+'</b>:</p><p style="font-size:34px;font-weight:700;letter-spacing:4px;margin:8px 0">'+esc(x.claveNueva)+'</p><p class="muted">Anótala y entrégala al transportista: no se vuelve a mostrar (puedes restablecerla cuando quieras).</p><div style="text-align:right"><button class="btn p" data-a="cerrar">Listo</button></div>');
       }), 'Guardado'); break; }
+    case 'irpers': ev.preventDefault(); cerrar(); menuAbrir(false); S.tab = 'personal'; S.filP = 'todos'; S.busqP = r || ''; S.ruta = null; S.det = null; pintarAdmin(); break;
     case 'elit': {
       var tt = S.transp.transportes.filter(function(x){ return x.ruta===r; })[0];
       modal('<h2 style="font-size:18px">Eliminar el transporte '+esc(r)+'</h2><p>Úsalo cuando el conductor ya no trabaja y el código deja de usarse. Los auxiliares habituales pasan a la reserva, el acceso queda desactivado y el historial del Excel se conserva.</p><p class="muted">Si el conductor solo falta o está de vacaciones, no elimines: entra a la ruta y usa «Cambiar responsable».</p>'+

@@ -50,8 +50,8 @@ function leer_(nombre) {
   if (!sh) return [];
   const v = sh.getDataRange().getDisplayValues();
   const cab = v[0];
-  return v.slice(1).filter(r => r.some(c => c !== '')).map(r => {
-    const o = {};
+  return v.slice(1).map((r, k) => [r, k + 2]).filter(x => x[0].some(c => c !== '')).map(x => {
+    const r = x[0], o = { _fila: x[1] };
     cab.forEach((c, i) => o[c] = String(r[i]).trim());
     return o;
   });
@@ -127,8 +127,11 @@ function cfg_() {
   const habit = {};
   rutas.forEach(r => habit[r.ruta] = []);
   const porRuta = {};
-  leer_('Personal').forEach(p => {
+  const filaDe = {};
+  leer_('Personal').forEach((p, k) => {
     if (!p.DNI) return;
+    if (filaDe[p.DNI]) { avisos.push('El DNI ' + p.DNI + ' (' + p.Nombre + ') está repetido en la hoja Personal (filas ' + filaDe[p.DNI] + ' y ' + p._fila + '). Se usa solo la fila ' + filaDe[p.DNI] + '; borra la otra.'); return; }
+    filaDe[p.DNI] = p._fila;
     const cargo = String(p.Cargo || '').toUpperCase() === 'CHOFER' ? 'CONDUCTOR' : String(p.Cargo || '').toUpperCase();
     const o = { dni: p.DNI, nombre: p.Nombre, cargo: cargo, activo: String(p.Activo || '').toUpperCase() === 'SI' };
     personal[p.DNI] = o;
@@ -140,6 +143,7 @@ function cfg_() {
       return;
     }
     const ru = rutaDe[clave_(rt)];
+    if (!ru && /[,;\/&]|\s\S/.test(rt)) { avisos.push(o.nombre + ' (DNI ' + o.dni + ') tiene más de una ruta («' + rt + '»). Cada colaborador solo puede tener una.'); return; }
     if (!ru) { avisos.push(o.nombre + ' (DNI ' + o.dni + ') tiene la ruta «' + rt + '», que no existe en la hoja Rutas.'); return; }
     if (cargo === 'AUXILIAR') habit[ru].push(o.dni);
     else if (cargo === 'CONDUCTOR' || cargo === 'SUPERVISOR') (porRuta[ru] = porRuta[ru] || []).push(o.dni);
@@ -154,6 +158,7 @@ function cfg_() {
   });
   const o = { personal: personal, rutas: rutas, habit: habit, avisosCfg: avisos };
   try { refRutas_(rutas, personal); } catch (e) { Logger.log('refRutas: ' + e.message); }
+  try { reglasHoja_(rutas); } catch (e) { Logger.log('reglasHoja: ' + e.message); }
   cache_().put('CFG', JSON.stringify(o), 600);
   return o;
 }
@@ -180,6 +185,79 @@ function refRutas_(rutas, personal) {
   if (cab.length > sh.getMaxColumns()) sh.insertColumnsAfter(sh.getMaxColumns(), cab.length - sh.getMaxColumns());
   sh.getRange(1, 1, out.length, cab.length).setNumberFormat('@').setValues(out);
   try { sh.getRange(1, iD + 1, 1, 2).setFontWeight('bold').setBackground('#EEF1F3').setFontColor('#5A6A74'); } catch (e) {}
+}
+
+/* ===================== Controles en el Sheet ===================== *
+ * Hoja Personal: listas desplegables (Ruta, Cargo, Activo) para no escribir rutas inexistentes ni dos rutas en una celda,
+ * y colores automáticos: rojo = DNI repetido o dos responsables en la misma ruta; ámbar = más auxiliares fijos que los requeridos.
+ * Hoja Rutas: código repetido en rojo. Se reaplica solo cuando cambia la lista de rutas. */
+function reglasHoja_(rutas, forzar) {
+  const lista = rutas.map(r => r.ruta);
+  const sig = 'v1|' + lista.join(',');
+  const pr = props_();
+  if (!forzar && pr.getProperty('REGLAS_HOJA') === sig) return;
+  const sh = ss_().getSheetByName('Personal'); if (!sh) return;
+  const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0];
+  const col = n => cab.indexOf(n) + 1;
+  const L = n => { let s = '', x = col(n); while (x > 0) { const m = (x - 1) % 26; s = String.fromCharCode(65 + m) + s; x = Math.floor((x - 1) / 26); } return s; };
+  if (!col('DNI') || !col('Ruta') || !col('Cargo') || !col('Activo')) return;
+  const filas = Math.max(1000, sh.getLastRow() + 500);
+  if (sh.getMaxRows() < filas + 1) sh.insertRowsAfter(sh.getMaxRows(), filas + 1 - sh.getMaxRows());
+  const dv = (vals, ayuda) => SpreadsheetApp.newDataValidation().requireValueInList(vals, true).setAllowInvalid(false).setHelpText(ayuda).build();
+  sh.getRange(2, col('Ruta'), filas, 1).setDataValidation(dv(['Reserva'].concat(lista).concat([ACERCAMIENTO]),
+    'Elige UNA ruta de la lista (o Reserva / ACERCAMIENTO). Cada colaborador solo puede tener una ruta.'));
+  sh.getRange(2, col('Cargo'), filas, 1).setDataValidation(dv(['AUXILIAR', 'CONDUCTOR', 'SUPERVISOR'], 'AUXILIAR, CONDUCTOR o SUPERVISOR.'));
+  sh.getRange(2, col('Activo'), filas, 1).setDataValidation(dv(['SI', 'NO'], 'SI o NO.'));
+
+  const A = L('DNI'), C = L('Cargo'), D = L('Ruta'), E = L('Activo');
+  const ult = L(cab[cab.length - 1]) ;
+  const rango = sh.getRange('A2:' + ult + (filas + 1));
+  const marca = 'N("TR")=0';   // identifica las reglas creadas por el sistema
+  const ok = '$' + E + '2="SI"';
+  const resp = 'COUNTIFS($' + D + '$2:$' + D + ',$' + D + '2,$' + C + '$2:$' + C + ',"CONDUCTOR",$' + E + '$2:$' + E + ',"SI")+COUNTIFS($' + D + '$2:$' + D + ',$' + D + '2,$' + C + '$2:$' + C + ',"SUPERVISOR",$' + E + '$2:$' + E + ',"SI")';
+  const reglas = [
+    ['=AND(' + marca + ',$' + A + '2<>"",COUNTIF($' + A + '$2:$' + A + ',$' + A + '2)>1)', '#F8CFCF', '#7A1F17'],
+    ['=AND(' + marca + ',' + ok + ',$' + D + '2<>"",$' + D + '2<>"Reserva",$' + D + '2<>"' + ACERCAMIENTO + '",OR($' + C + '2="CONDUCTOR",$' + C + '2="SUPERVISOR"),' + resp + '>1)', '#F8CFCF', '#7A1F17'],
+    ['=AND(' + marca + ',' + ok + ',$' + C + '2="AUXILIAR",$' + D + '2<>"",$' + D + '2<>"Reserva",COUNTIFS($' + D + '$2:$' + D + ',$' + D + '2,$' + C + '$2:$' + C + ',"AUXILIAR",$' + E + '$2:$' + E + ',"SI")>IFERROR(VLOOKUP($' + D + '2,INDIRECT("Rutas!A2:B"),2,FALSE),99))', '#FFE9C2', '#5C3A00']
+  ].map(x => SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(x[0]).setBackground(x[1]).setFontColor(x[2]).setRanges([rango]).build());
+  const propias = r => { try { return (r.getBooleanCondition().getCriteriaValues()[0] || '').toString().indexOf('N("TR")') >= 0; } catch (e) { return false; } };
+  sh.setConditionalFormatRules(sh.getConditionalFormatRules().filter(r => !propias(r)).concat(reglas));
+
+  const shr = ss_().getSheetByName('Rutas');
+  if (shr) {
+    const rr = shr.getRange('A2:A' + Math.max(200, shr.getLastRow() + 100));
+    const dup = SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND(' + marca + ',$A2<>"",COUNTIF($A$2:$A,$A2)>1)').setBackground('#F8CFCF').setFontColor('#7A1F17').setRanges([rr]).build();
+    shr.setConditionalFormatRules(shr.getConditionalFormatRules().filter(r => !propias(r)).concat([dup]));
+  }
+  pr.setProperty('REGLAS_HOJA', sig);
+}
+
+/** Al editar la hoja Personal: aviso emergente si la fila queda con un problema (no bloquea la edición). */
+function avisoEdicionPersonal_(e) {
+  const sh = e.range.getSheet();
+  const v = sh.getDataRange().getDisplayValues(), cab = v[0];
+  const iD = cab.indexOf('DNI'), iN = cab.indexOf('Nombre'), iC = cab.indexOf('Cargo'), iR = cab.indexOf('Ruta'), iA = cab.indexOf('Activo');
+  if (iD < 0 || iR < 0) return;
+  const req = {}; leer_('Rutas').forEach(r => req[clave_(r.Ruta)] = Number(r.AR_Requeridos) || 0);
+  const msgs = [];
+  for (let f = e.range.getRow(); f < e.range.getRow() + e.range.getNumRows() && f <= v.length; f++) {
+    if (f < 2) continue;
+    const r = v[f - 1], dni = String(r[iD]).trim(), cg = String(r[iC] || '').toUpperCase(), rt = String(r[iR] || '').trim(), act = String(r[iA] || '').toUpperCase() === 'SI';
+    if (!dni) continue;
+    const otras = v.map((x, k) => k + 1).filter(k => k > 1 && k !== f && String(v[k - 1][iD]).trim() === dni);
+    if (otras.length) msgs.push('El DNI ' + dni + ' ya está en la fila ' + otras[0] + '. Cada colaborador debe aparecer una sola vez.');
+    if (!act || !rt || clave_(rt) === 'RESERVA' || clave_(rt) === ACERCAMIENTO) continue;
+    if (!(clave_(rt) in req)) { msgs.push('La ruta «' + rt + '» no existe en la hoja Rutas.'); continue; }
+    const mismos = v.filter((x, k) => k > 0 && k !== f - 1 && clave_(x[iR]) === clave_(rt) && String(x[iA] || '').toUpperCase() === 'SI');
+    if (cg === 'CONDUCTOR' || cg === 'SUPERVISOR') {
+      const o = mismos.find(x => ['CONDUCTOR', 'SUPERVISOR'].indexOf(String(x[iC]).toUpperCase()) >= 0);
+      if (o) msgs.push('La ruta ' + rt + ' ya tiene responsable: ' + o[iN] + '. Solo puede haber uno: quita la ruta a uno de los dos.');
+    } else if (cg === 'AUXILIAR') {
+      const n = mismos.filter(x => String(x[iC]).toUpperCase() === 'AUXILIAR').length + 1;
+      if (n > req[clave_(rt)]) msgs.push('La ruta ' + rt + ' quedaría con ' + n + ' auxiliares fijos y requiere ' + req[clave_(rt)] + '.');
+    }
+  }
+  if (msgs.length) ss_().toast(msgs.slice(0, 3).join('\n'), '⚠️ TuRuta: revisa la hoja Personal', 12);
 }
 
 /**
@@ -268,12 +346,14 @@ function limpiarCfg_() { cache_().remove('CFG'); cambio_('', true); }
 function onEdit(e) {
   try {
     const n = e && e.range ? e.range.getSheet().getName() : '';
-    if (['Personal', 'Rutas', 'Accesos'].indexOf(n) >= 0) { limpiarCfg_(); if (n !== 'Accesos') cfg_(); else revisarSesiones_(); }   // relee y actualiza los nombres de referencia en Rutas
+    if (['Personal', 'Rutas', 'Accesos'].indexOf(n) >= 0) { limpiarCfg_(); if (n !== 'Accesos') cfg_(); else revisarSesiones_(); }
+    if (n === 'Personal') avisoEdicionPersonal_(e);   // relee y actualiza los nombres de referencia en Rutas
   } catch (err) { /* nunca interrumpir la edición */ }
 }
 /** Ejecutar desde el editor si cambiaste las hojas y no ves los cambios en la app. */
 function aplicarCambiosHoja() {
   limpiarCfg_();
+  props_().deleteProperty('REGLAS_HOJA');   // vuelve a poner listas desplegables y colores de control
   const c = cfg_();   // aquí también se hace la migración a la hoja única Personal (si falta)
   Logger.log('Listo. Personal: ' + Object.keys(c.personal).length + ' colaboradores | Rutas: ' + c.rutas.length + '.');
   (c.avisosCfg || []).forEach(t => Logger.log('Revisar: ' + t));
@@ -1550,19 +1630,36 @@ function guardarPersona(token, p) {
     const existe = !!c.personal[dni];
     if (p.nuevo && existe) throw new Error('Ya existe un colaborador con ese DNI.');
     if (!p.nuevo && !existe) throw new Error('El colaborador no existe.');
-    if (activo === 'NO' && c.rutas.some(r => r.chofer === dni)) throw new Error('Es responsable de la ruta ' + c.rutas.find(r => r.chofer === dni).ruta + '. Si renunció, elimina su código en "Transportes"; si solo falta, usa el reemplazo en la ruta.');
     const lidera = c.rutas.find(r => r.chofer === dni);
-    if (lidera && cargo === 'AUXILIAR') throw new Error('Es responsable de la ruta ' + lidera.ruta + '. Primero asigna otro responsable a esa ruta en «Transportes y claves».');
-    const ruta = cargo === 'AUXILIAR' && activo === 'SI' && p.ruta && p.ruta !== 'Reserva' ? c.rutas.find(r => clave_(r.ruta) === clave_(p.ruta)) : null;
-    if (p.ruta && p.ruta !== 'Reserva' && cargo === 'AUXILIAR' && activo === 'SI' && !ruta) throw new Error('Ruta inexistente: ' + p.ruta);
+    if (activo === 'NO' && lidera) throw new Error('Es el responsable de la ruta ' + lidera.ruta + '. Primero asigna otro responsable a esa ruta (edita al nuevo conductor y elige la ruta ' + lidera.ruta + '); si solo falta hoy, usa el reemplazo en la ruta.');
+    if (lidera && cargo === 'AUXILIAR') throw new Error('Es el responsable de la ruta ' + lidera.ruta + '. Primero asigna otro responsable a esa ruta.');
 
-    const prev = c.personal[dni] || {};
-    const asig = p.asig !== undefined && p.asig !== null ? String(p.asig).toUpperCase() : (prev.funcion || '');
-    if (asig && asig !== ACERCAMIENTO) throw new Error('Asignación inválida.');
-    const rutaCol = cargo === 'AUXILIAR' ? (ruta ? ruta.ruta : '') : (lidera ? lidera.ruta : (cargo === 'CONDUCTOR' && asig === ACERCAMIENTO ? ACERCAMIENTO : ''));
+    // Ruta elegida en el formulario (una sola por colaborador)
+    const pr = String(p.ruta || '').trim();
+    const esAcerca = clave_(pr) === ACERCAMIENTO || String(p.asig || '').toUpperCase() === ACERCAMIENTO;
+    const sinRuta = !pr || clave_(pr) === 'RESERVA' || esAcerca || activo === 'NO';
+    const ruta = sinRuta ? null : c.rutas.find(r => clave_(r.ruta) === clave_(pr));
+    if (!sinRuta && !ruta) throw new Error('La ruta ' + pr + ' no existe en la hoja Rutas.');
+    if (esAcerca && cargo !== 'CONDUCTOR') throw new Error('Acercamiento solo aplica a conductores.');
+
+    let quitarA = '';   // responsable anterior que queda sin ruta (si se confirma el reemplazo)
+    if (ruta && cargo === 'AUXILIAR') {
+      const fijos = (c.habit[ruta.ruta] || []).filter(d => d !== dni);
+      if (fijos.length >= ruta.req) throw new Error('La ruta ' + ruta.ruta + ' ya tiene sus ' + ruta.req + ' AR fijos (' + fijos.map(d => nombre_(c, d)).join(', ') + '). Quita a uno o sube los AR requeridos en «Transportes y claves».');
+    }
+    if (cargo !== 'AUXILIAR') {
+      const avisos = [];
+      if (ruta && ruta.chofer && ruta.chofer !== dni) { avisos.push('La ruta ' + ruta.ruta + ' ya tiene responsable: ' + nombre_(c, ruta.chofer) + '. Si continúas, ' + nombre_(c, ruta.chofer) + ' quedará sin ruta.'); quitarA = ruta.chofer; }
+      if (lidera && (!ruta || ruta.ruta !== lidera.ruta)) avisos.push('La ruta ' + lidera.ruta + ' quedará sin responsable.');
+      if (avisos.length && !p.confirmado) throw new Error('CONFIRMAR|' + avisos.join(' '));
+    }
+    const rutaCol = ruta ? ruta.ruta : (cargo === 'CONDUCTOR' && esAcerca && activo === 'SI' ? ACERCAMIENTO : '');
     let hallado = false;
     editarPersonal_((r, get, set) => {
-      if (get(r, 'DNI') !== dni) return;
+      const d = get(r, 'DNI');
+      if (quitarA && d === quitarA) { set(r, 'Ruta', ''); return; }
+      if (d !== dni) return;
+      if (hallado) return;   // si el DNI estuviera repetido en la hoja, solo se usa la primera fila
       hallado = true;
       set(r, 'Nombre', nombre); set(r, 'Cargo', cargo); set(r, 'Ruta', rutaCol); set(r, 'Activo', activo);
     });
@@ -1603,36 +1700,18 @@ function guardarTransporte(token, t) {
     const existe = c.rutas.some(r => clave_(r.ruta) === clave_(ruta));
     if (t.nuevo && existe) throw new Error('Ese código de transporte ya existe.');
     if (!t.nuevo && !existe) throw new Error('El transporte no existe.');
-    const ch = c.personal[t.chofer];
-    if (!ch || !ch.activo || (ch.cargo !== 'CONDUCTOR' && ch.cargo !== 'SUPERVISOR')) throw new Error('Elige un responsable (conductor o supervisor) activo.');
-    const otra = c.rutas.find(r => r.chofer === t.chofer && clave_(r.ruta) !== clave_(ruta));
-    if (otra) throw new Error('Ese responsable ya está en la ruta ' + otra.ruta + '.');
+    // El personal (responsable y auxiliares) se asigna solo en «Gestionar personal»; aquí solo el código y los AR requeridos.
     const req = Number(t.req);
     if (!(req >= 0 && req <= 5)) throw new Error('AR requeridos debe estar entre 0 y 5.');
-    const ars = (t.ar || []).map(String);
-    if (new Set(ars).size !== ars.length) throw new Error('Hay un auxiliar repetido.');
-    if (ars.length > req) throw new Error('Marcaste ' + ars.length + ' auxiliares predeterminados y la ruta requiere ' + req + '. Sube los requeridos o quita personal.');
-    const realPrev = existe ? c.rutas.find(r => clave_(r.ruta) === clave_(ruta)).ruta : '';
-    const ocupado = {}; Object.keys(c.habit).forEach(r => { if (r !== realPrev) c.habit[r].forEach(d => ocupado[d] = r); });
-    ars.forEach(d => {
-      if (!c.personal[d] || !c.personal[d].activo || c.personal[d].cargo !== 'AUXILIAR') throw new Error('Auxiliar inválido: ' + d);
-      if (ocupado[d]) throw new Error(nombre_(c, d) + ' ya está asignado al transporte ' + ocupado[d] + '.');
-    });
     const real = existe ? c.rutas.find(r => clave_(r.ruta) === clave_(ruta)).ruta : ruta;
-
+    const fijos = existe ? (c.habit[real] || []).length : 0;
+    if (req < fijos) throw new Error('La ruta ' + real + ' tiene ' + fijos + ' auxiliares fijos. Para bajar a ' + req + ', primero quita auxiliares en «Gestionar personal».');
     reescribir_('Rutas', v => {
       const c0 = v[0], iR = c0.indexOf('Ruta'), iQ = c0.indexOf('AR_Requeridos');
       const i = v.findIndex((r, k) => k > 0 && clave_(r[iR]) === clave_(real));
       const fila = c0.map(() => ''); fila[iR] = real; if (iQ >= 0) fila[iQ] = String(req);
       if (i > 0) { v[i][iR] = real; if (iQ >= 0) v[i][iQ] = String(req); } else v.push(fila);
       return v;
-    });
-    const enRuta = {}; ars.forEach(d => enRuta[d] = 1);
-    editarPersonal_((r, get, set) => {
-      const d = get(r, 'DNI'), cg = get(r, 'Cargo').toUpperCase(), rr = clave_(get(r, 'Ruta'));
-      if (d === t.chofer) { set(r, 'Ruta', real); return; }
-      if (enRuta[d]) { set(r, 'Ruta', real); return; }
-      if (rr === clave_(real)) set(r, 'Ruta', '');   // dejó de ser responsable o auxiliar fijo de esta ruta
     });
     limpiarCfg_();
     let claveNueva = '';
@@ -1705,7 +1784,9 @@ function restablecerClave(token, codigo, claveElegida) {
   sesion_(token, 'ADMIN');
   return conLock_(() => {
     codigo = String(codigo || '').trim().toUpperCase();
-    const acc = accesos_().find(a => a.Codigo.toUpperCase() === codigo);
+    let acc = accesos_().find(a => a.Codigo.toUpperCase() === codigo);
+    // Código creado a mano en la hoja Rutas (sin acceso todavía): se le crea su acceso de transporte.
+    if (!acc && cfg_().rutas.some(r => r.ruta.toUpperCase() === codigo)) acc = { Rol: 'TRANSPORTE', Nombre: 'Transporte ' + codigo };
     if (!acc) throw new Error('Código sin acceso: ' + codigo);
     let k = String(claveElegida || '').trim();
     if (k && !/^\d{4,8}$/.test(k)) throw new Error('La clave debe tener solo números (de 4 a 8 dígitos).');

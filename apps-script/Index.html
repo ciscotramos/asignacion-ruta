@@ -1537,7 +1537,6 @@ document.addEventListener('click', function(ev){
       var t0 = { ruta: $('tr').value, req: $('tq').value, chofer: $('tc').value, ar: ars, nuevo: el.getAttribute('data-n')==='1' };
       act(call('guardarTransporte', t0).then(function(x){
         S.transp = x.lista; S.personal = null; cerrar(); pintarTransportes();
-        if (x.aviso) setTimeout(function(){ toast(x.aviso, 'info'); }, 2300);
         if (x.claveNueva) modal('<h2 style="font-size:18px">Transporte creado</h2><p>Clave inicial del código <b>'+esc(t0.ruta.toUpperCase())+'</b>:</p><p style="font-size:34px;font-weight:700;letter-spacing:4px;margin:8px 0">'+esc(x.claveNueva)+'</p><p class="muted">Anótala y entrégala al transportista: no se vuelve a mostrar (puedes restablecerla cuando quieras).</p><div style="text-align:right"><button class="btn p" data-a="cerrar">Listo</button></div>');
       }), 'Guardado'); break; }
     case 'irpers': ev.preventDefault(); cerrar(); menuAbrir(false); S.tab = 'personal'; S.filP = 'todos'; S.busqP = r || ''; S.ruta = null; S.det = null; pintarAdmin(); break;

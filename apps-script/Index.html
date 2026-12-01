@@ -78,7 +78,10 @@ td{padding:9px 10px;border-bottom:1px solid #EEF1F4;vertical-align:top}
 .pr button:disabled{opacity:.55}
 .btn.sm{padding:6px 10px;font-size:13px;min-height:0}
 .repw{padding:16px}
-.repbar .rfdia{white-space:nowrap}@media(max-width:720px){.repbar .rfdia{display:none}}
+.repbar .rfdia{white-space:nowrap}
+/* PC (mouse): «Descargar todo»; celular y tablet (táctil): «Compartir» */
+.solo-pc{display:none!important}
+@media (hover:hover) and (pointer:fine){ .solo-pc{display:inline-flex!important} .solo-tactil{display:none!important} }@media(max-width:720px){.repbar .rfdia{display:none}}
 .repbar{display:flex;gap:8px;align-items:center;padding:10px;margin:0 auto 12px;max-width:760px}
 .ibtn{height:46px;flex:none;border:1px solid #C8D1D7;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;padding:0 14px;font:inherit;font-size:14px;font-weight:600;color:var(--az);white-space:nowrap}
 .ibtn:hover{background:#F1F5F7}.ibtn:focus-visible{outline:2px solid var(--tl);outline-offset:1px}
@@ -917,7 +920,7 @@ function pintarReporte(){
   var hoy = (S.panel && S.panel.fecha) || '';
   if (!S.repFecha) S.repFecha = hoy;
   $('main').innerHTML = '<div class="repw"><div class="card noprint repbar"><div style="flex:1;min-width:0;position:relative"><input type="hidden" id="rf" value="'+esc(S.repFecha)+'"><button type="button" class="calbtn" id="rfBtn" data-a="calab" aria-haspopup="dialog" aria-label="Fecha del reporte"><span id="rfTxt">'+fechaBoton(S.repFecha)+'</span>'+IC_CAL+'</button><div id="calPop" class="calpop" role="dialog" aria-label="Elegir fecha"></div></div>'+
-  '<button class="ibtn" data-a="repcsv" title="Descargar asignación de personal" aria-label="Descargar asignación de personal"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z" fill="#1E7B4F"/><path d="M15 2v5h5" fill="#5FB98A"/><rect x="7.5" y="10" width="9" height="8" rx=".6" fill="#fff"/><path d="M7.5 12.7h9M7.5 15.3h9M10.5 10v8M13.5 10v8" stroke="#1E7B4F" stroke-width="1"/></svg><span class="ibt">Descargar reporte</span></button><button class="ibtn" data-a="repcomp" title="Compartir reporte y faltas en un solo Excel" aria-label="Compartir reporte y faltas"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#185FA5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span class="ibt">Compartir</span></button><button class="ibtn" data-a="repfal" title="Descargar faltas del día" aria-label="Descargar faltas del día"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C62828" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M3 21v-1a6 6 0 0 1 9.5-4.9M16 16l5 5M21 16l-5 5"/></svg><span class="ibt">Descargar faltas</span></button></div><div id="repBox"><div class="muted">Cargando…</div></div></div>';
+  '<button class="ibtn" data-a="repcsv" title="Descargar asignación de personal" aria-label="Descargar asignación de personal"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z" fill="#1E7B4F"/><path d="M15 2v5h5" fill="#5FB98A"/><rect x="7.5" y="10" width="9" height="8" rx=".6" fill="#fff"/><path d="M7.5 12.7h9M7.5 15.3h9M10.5 10v8M13.5 10v8" stroke="#1E7B4F" stroke-width="1"/></svg><span class="ibt">Descargar reporte</span></button><button class="ibtn solo-tactil" data-a="repcomp" title="Compartir reporte y faltas en un solo Excel" aria-label="Compartir reporte y faltas"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#185FA5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span class="ibt">Compartir</span></button><button class="ibtn solo-pc" data-a="reptodo" title="Descargar reporte y faltas en un solo Excel (dos hojas)" aria-label="Descargar todo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#185FA5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span class="ibt">Descargar todo</span></button><button class="ibtn" data-a="repfal" title="Descargar faltas del día" aria-label="Descargar faltas del día"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C62828" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M3 21v-1a6 6 0 0 1 9.5-4.9M16 16l5 5M21 16l-5 5"/></svg><span class="ibt">Descargar faltas</span></button></div><div id="repBox"><div class="muted">Cargando…</div></div></div>';
   if (S.rep) pintarRepBox(); else cargarReporte();
 }
 var ICM = {
@@ -1145,13 +1148,14 @@ function precargarFaltas(fecha){
   call('reporteFaltas', fecha).then(function(rf){ S.repFal = { fecha: fecha, r: rf, t: Date.now() }; }).catch(function(){});
 }
 /** Compartir: un solo Excel con dos hojas (asignación de personal y faltas) por WhatsApp, correo, etc. */
-function compartirReporte(){
+function compartirReporte(soloBajar){
   var r = S.rep; if (!r) { toast('Primero abre el reporte.', true); return; }
   var c = S.repFal;
-  if (c && c.fecha === r.fecha && Date.now() - c.t < 90000) { compartirConFaltas(r, c.r); precargarFaltas(r.fecha); return; }
-  act(call('reporteFaltas', r.fecha).then(function(rf){ S.repFal = { fecha: r.fecha, r: rf, t: Date.now() }; compartirConFaltas(r, rf); }));
+  if (c && c.fecha === r.fecha && Date.now() - c.t < 90000) { compartirConFaltas(r, c.r, soloBajar); precargarFaltas(r.fecha); return; }
+  act(call('reporteFaltas', r.fecha).then(function(rf){ S.repFal = { fecha: r.fecha, r: rf, t: Date.now() }; compartirConFaltas(r, rf, soloBajar); }));
 }
-function compartirConFaltas(r, rf){
+/** soloBajar: «Descargar todo» (PC) → el mismo Excel de dos hojas, descargado directo. */
+function compartirConFaltas(r, rf, soloBajar){
   var a = repDatos(r), f = faltasDatos(rf);
   var nombre = 'Reporte_personal_'+r.fecha+'.xlsx';
   var blob = xlsxLibro([{ nombre: 'Asignación '+r.fecha, cab: a.cab, filas: a.filas }, { nombre: 'Faltas '+r.fecha, cab: f.cab, filas: f.filas }]);
@@ -1162,6 +1166,7 @@ function compartirConFaltas(r, rf){
     try { var l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = nombre; document.body.appendChild(l); l.click(); l.remove(); toast(msg, 'info'); }
     catch (e) { toast('No se pudo generar el archivo.', true); }
   };
+  if (soloBajar) { try { var l0 = document.createElement('a'); l0.href = URL.createObjectURL(blob); l0.download = nombre; document.body.appendChild(l0); l0.click(); l0.remove(); toast('Descargando '+nombre); } catch (e) { toast('No se pudo generar el archivo.', true); } return; }
   var NO = 'Este navegador no permite compartir: se descargó el archivo para que lo envíes.';
   var SIN_PORTADA = 'Para compartir, abre el sistema desde ciscotramos.github.io/asignacion-ruta. Se descargó el archivo.';
   var local = function(msg){
@@ -1473,6 +1478,7 @@ document.addEventListener('click', function(ev){
     case 'repver': cargarReporte(); break;
     case 'repcsv': descargarRep(); break;
     case 'repcomp': compartirReporte(); break;
+    case 'reptodo': compartirReporte(true); break;
     case 'repfal': descargarFaltas(($('rf') && $('rf').value) || S.repFecha || (S.panel && S.panel.fecha)); break;
     case 'falcsv': descargarFaltas(S.panel && S.panel.fecha); break;
     case 'filp': S.filP = v; tablaPersonal(); break;

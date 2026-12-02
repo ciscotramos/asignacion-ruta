@@ -124,6 +124,7 @@ html{scrollbar-gutter:stable}
 .tbr:hover{box-shadow:0 4px 14px rgba(28,42,51,.08)}
 .tbr.inc{border-left-color:#E5A23A}
 .tbc{font-size:18px}
+.req{color:#C62828;font-weight:700}.ferr{color:var(--rj);font-size:12.5px;margin-top:4px;min-height:0}.inerr{border-color:#C62828!important;box-shadow:0 0 0 3px rgba(198,40,40,.12)!important}
 .spin{width:15px;height:15px;border:2px solid rgba(14,23,29,.25);border-top-color:#0E171D;border-radius:50%;display:inline-block;animation:sp .7s linear infinite;margin-right:7px;vertical-align:-2px}@keyframes sp{to{transform:rotate(360deg)}}
 .btn.cargando{opacity:.85;cursor:progress}
 .tlink{display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-size:12.5px;font-weight:700;color:#185FA5;text-decoration:none}.tlink:hover{text-decoration:underline}.tlink svg{width:16px;height:16px}
@@ -1264,8 +1265,8 @@ function tablaPersonal(){
 }
 function formPersona(p, nuevo){
   modal('<h2 style="font-size:18px">'+(nuevo?'Agregar colaborador':'Editar colaborador')+'</h2>'+
-  '<label for="pd">DNI</label><input type="text" id="pd" value="'+esc(p.dni)+'" '+(nuevo?'':'disabled')+' inputmode="numeric" maxlength="12" autocomplete="off"><div id="pdInfo" class="muted" style="margin-top:4px;min-height:18px"></div>'+
-  '<label for="pn">Nombre completo (apellidos y nombres)</label><input type="text" id="pn" value="'+esc(p.nombre)+'">'+
+  '<label for="pd">DNI <span class="req" aria-hidden="true">*</span></label><input type="text" id="pd" value="'+esc(p.dni)+'" '+(nuevo?'':'disabled')+' inputmode="numeric" maxlength="12" autocomplete="off"><div id="pdInfo" class="muted" style="margin-top:4px;min-height:18px"></div>'+
+  '<label for="pn">Nombre completo (apellidos y nombres) <span class="req" aria-hidden="true">*</span></label><input type="text" id="pn" value="'+esc(p.nombre)+'" required aria-required="true"><div id="pnErr" class="ferr" role="alert"></div>'+
   '<label for="pc">Cargo</label><select id="pc">'+['AUXILIAR','CONDUCTOR','SUPERVISOR'].map(function(c){ return '<option'+(p.cargo===c?' selected':'')+'>'+c+'</option>'; }).join('')+'</select>'+
   '<label for="pr">Ruta asignada</label><select id="pr"></select>'+
   '<p class="muted" id="prNota" style="margin-top:6px"></p><div id="prConf"></div>'+
@@ -1329,7 +1330,7 @@ function dniBuscar(d){
     if (seq !== S.dniSeq || !$('pdInfo')) return;
     if (r.existe) { existe(r.nombre, r.cargo, r.activo); return; }
     if (r.estado === 'OK') {
-      var n = $('pn'); if (n && (!n.value.trim() || S.autoName)) { n.value = r.nombre; S.autoName = true; }
+      var n = $('pn'); if (n && (!n.value.trim() || S.autoName)) { n.value = r.nombre; S.autoName = true; n.classList.remove('inerr'); if ($('pnErr')) $('pnErr').textContent = ''; }
       info.style.color = 'var(--vd)'; info.textContent = (r.origen === 'padron' ? 'Nombre del padrón guardado (no gastó consulta): ' : 'Nombre encontrado: ') + 'verifícalo antes de guardar.';
     } else if (r.estado === 'NO_ENCONTRADO') info.textContent = 'No se encontró ese DNI. Escribe el nombre manualmente.';
     else if (r.estado === 'SIN_TOKEN') info.textContent = 'La búsqueda automática no está configurada. Escribe el nombre manualmente.';
@@ -1404,6 +1405,7 @@ function limiteAr(ev){
 /* ---------- eventos ---------- */
 document.addEventListener('input', function(ev){
   var id = ev.target.id;
+  if ((id === 'pd' || id === 'pn') && ev.target.classList.contains('inerr')) { ev.target.classList.remove('inerr'); if (id === 'pn') $('pnErr').textContent = ''; else $('pdInfo').style.color = ''; }
   if (ev.target.closest) { var bq = ev.target.closest('.bsq'); if (bq) bq.classList.toggle('lleno', !!ev.target.value); }
   if (id === 'busq') { S.busq = ev.target.value; pintarReservaDetalle(); }
   else if (id === 'busq2') { S.busq2 = ev.target.value; pintarReserva2(); }
@@ -1521,6 +1523,12 @@ document.addEventListener('click', function(ev){
     case 'nuevap': S.autoName = false; S.dniSeq = (S.dniSeq || 0) + 1; formPersona({dni:'',nombre:'',cargo:'AUXILIAR',ruta:'Reserva'}, true); break;
     case 'editp': formPersona(S.personal.filter(function(p){ return p.dni===d; })[0], false); break;
     case 'guardarp': {
+      // Campos obligatorios: DNI de 8 dígitos y nombre completo (se avisa en el mismo campo, sin ir al servidor).
+      var okF = true, dv = $('pd').value.trim(), nv = $('pn').value.trim().replace(/\s+/g,' ');
+      var marcarErr = function(inp, box, msg){ inp.classList.add('inerr'); if (box) { box.textContent = msg; } if (okF) inp.focus(); okF = false; };
+      if (!$('pd').disabled && !/^\d{8}$/.test(dv)) { marcarErr($('pd'), $('pdInfo'), dv ? 'El DNI debe tener 8 dígitos.' : 'Escribe el DNI (obligatorio).'); $('pdInfo').style.color = 'var(--rj)'; }
+      if (nv.split(' ').length < 2) marcarErr($('pn'), $('pnErr'), nv ? 'Escribe apellidos y nombres completos.' : 'Escribe el nombre completo (obligatorio).');
+      if (!okF) { btnListo(); break; }
       var p0 = { dni: $('pd').value, nombre: $('pn').value, cargo: $('pc').value, ruta: $('pr').value, activo: el.getAttribute('data-act'), nuevo: el.getAttribute('data-n')==='1', confirmado: el.getAttribute('data-conf')==='1' };
       p0.asig = p0.ruta === 'ACERCAMIENTO' ? 'ACERCAMIENTO' : '';
       act(call('guardarPersona', p0).then(function(l){ S.personal = l; S.transp = null; cerrar(); tablaPersonal(); toast('Guardado'); }).catch(function(e){

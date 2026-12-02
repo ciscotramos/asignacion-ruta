@@ -81,6 +81,17 @@ window.addEventListener('message', function(e){
   if (!navigator.share || (navigator.canShare && !navigator.canShare(datos))) { p.postMessage('error'); return; }
   navigator.share(datos).then(function(){ p.postMessage('ok'); }, function(err){ p.postMessage(err && err.name === 'AbortError' ? 'abort' : 'error'); });
 });
+/* Vibrar cuando llega un aviso al administrador: en la APK lo hace Android; en el navegador, la API del celular. */
+window.addEventListener('message', function(e){
+  var d = e.data; if (!d || d.ar !== 'vibrar') return;
+  var h = ''; try { h = new URL(e.origin).hostname; } catch (x) {}
+  if (!/(^|\.)googleusercontent\.com$/.test(h)) return;
+  var pat = Array.isArray(d.patron) ? d.patron.slice(0, 6).map(function(n){ return Math.max(0, Math.min(1000, +n || 0)); }) : [200];
+  try {
+    if (window.TuRutaApp && window.TuRutaApp.vibrar) window.TuRutaApp.vibrar(pat.join(','));
+    else if (navigator.vibrate) navigator.vibrate(pat);
+  } catch (x) {}
+});
 if ('serviceWorker' in navigator) window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
 </script>
 </body>

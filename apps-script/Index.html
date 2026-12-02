@@ -460,6 +460,14 @@ function beep(){
       var t=a.currentTime+i*0.2; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.3,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+0.17); o.start(t); o.stop(t+0.18); });
   }catch(e){}
 }
+/** Vibración del aviso. El sistema corre dentro de marcos de Google donde el navegador no deja vibrar,
+ *  así que se pide a la portada (web o APK), que sí puede. En iPhone no hay vibración. */
+function vibrar(){
+  if (!S.sonido) return;
+  var patron = [220, 120, 220];
+  try { if (navigator.vibrate) navigator.vibrate(patron); } catch(e){}
+  try { if (window.top !== window) window.top.postMessage({ ar: 'vibrar', patron: patron }, '*'); } catch(e){}
+}
 var ESTADO = { ESPERANDO:'Esperando', MARCANDO:'Marcando', INCOMPLETA:'Incompleta', LISTA:'Listo para salir', EN_RUTA:'En ruta' };
 function hhmm(h){ return h ? String(h).slice(0,5) : ''; }
 function fechaLarga(f){ if(!f) return ''; var p=f.split('-'); var d=new Date(+p[0], +p[1]-1, +p[2]); return d.toLocaleDateString('es-PE',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); }
@@ -658,7 +666,7 @@ function refrescarPanel(primera, sinDetalle){
     if (nuevoAviso) p.avisos.forEach(function(a){ if (a.id > S.visto && !a.leido && a.tipo !== 'INFO') hay = true; });
     S.visto = p.ultimoAviso;
     S.panel = p;
-    if (hay) { beep(); toast('Nuevo aviso en el panel', 'info'); }
+    if (hay) { beep(); vibrar(); toast('Nuevo aviso en el panel', 'info'); }
     cabecera();
     if (S.tab==='reserva') pintarReserva();
     if (S.tab==='faltas') pintarFaltas();

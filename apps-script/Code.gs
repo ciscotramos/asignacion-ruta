@@ -557,6 +557,23 @@ function tokenFcm_(sa) {
   ch.put('FCM_AT', at, 3000);
   return at;
 }
+/** Guarda la clave de Firebase (el panel de Propiedades queda en solo lectura cuando hay más de 50).
+ *  1) Pega entre las comillas invertidas TODO el contenido del JSON de la cuenta de servicio.
+ *  2) Ejecuta configurarFirebase.  3) Vuelve a dejar PEGA_AQUI y guarda: la clave no debe quedar en el código. */
+function configurarFirebase() {
+  const CLAVE = String.raw`PEGA_AQUI`;
+  if (CLAVE.trim() === 'PEGA_AQUI') {
+    const c = props_().getProperty('FCM_CLAVE');
+    console.log(c ? 'Ya hay una clave guardada (proyecto ' + JSON.parse(c).project_id + ').' : 'Pega primero el contenido del JSON de Firebase entre las comillas invertidas.');
+    return;
+  }
+  let sa;
+  try { sa = JSON.parse(CLAVE); } catch (e) { throw new Error('El texto pegado no es el JSON completo de Firebase: ' + e.message); }
+  if (!sa.private_key || !sa.client_email || !sa.project_id) throw new Error('Ese JSON no es una clave de cuenta de servicio (falta private_key, client_email o project_id).');
+  props_().setProperty('FCM_CLAVE', JSON.stringify(sa));
+  cache_().remove('FCM_AT');
+  console.log('Listo: clave guardada para el proyecto ' + sa.project_id + '. Ahora borra la clave de esta función (deja PEGA_AQUI) y guarda.');
+}
 /** Ejecútala una vez desde el editor: autoriza el envío y manda un aviso de prueba a los celulares registrados. */
 function probarPush() {
   if (!props_().getProperty('FCM_CLAVE')) { console.log('Falta la propiedad FCM_CLAVE.'); return; }

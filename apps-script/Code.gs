@@ -1321,6 +1321,7 @@ function panel(token) {
     fecha: fecha, hora: hora_().slice(0, 5),
     rutas: vr,
     todasRutas: (c.todas || c.rutas).map(r => r.ruta),   // todas las de la hoja (para formularios), haya o no programación
+    reqRutas: (c.todas || c.rutas).reduce((o, r) => { o[r.ruta] = r.req; return o; }, {}),   // AR requeridos por ruta (para mostrar 2/3 AR)
     cuenta: {
       rutas: c.rutas.length,
       iniciadas: vr.filter(x => x.estado === 'EN_RUTA').length,

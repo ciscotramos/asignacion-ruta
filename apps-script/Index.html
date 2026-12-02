@@ -1285,7 +1285,11 @@ function prSync(){
   per.forEach(function(x){ if (!x.ruta || x.ruta==='Reserva' || x.ruta==='ACERCAMIENTO') return; if (x.cargo==='AUXILIAR') nAux[x.ruta] = (nAux[x.ruta]||0)+1; else resp[x.ruta] = x.nombre; });
   var ops;
   if (cargo === 'AUXILIAR') {
-    ops = [['Reserva','Reserva (sin ruta fija)']].concat(rutas.map(function(r){ return [r, r+'  |  '+(nAux[r]||0)+' AR fijos']; }));
+    // Solo rutas con cupo de AR fijos (y la ruta actual del colaborador, para no perderla al editar).
+    var req = (S.panel && S.panel.reqRutas) || {};
+    var conCupo = rutas.filter(function(r){ return req[r] === undefined || (nAux[r]||0) < req[r] || r === o.ruta; });
+    ops = [['Reserva','Reserva (sin ruta fija)']].concat(conCupo.map(function(r){ return [r, r+'  |  '+(nAux[r]||0)+(req[r]!==undefined ? '/'+req[r] : '')+' AR'+(r === o.ruta && req[r]!==undefined && (nAux[r]||0) >= req[r] ? ' (su ruta actual)' : '')]; }));
+    S.prSinCupo = rutas.length - conCupo.length;
   } else {
     ops = [['', cargo==='CONDUCTOR' ? 'Sin ruta (disponible en la reserva)' : 'Sin ruta']]
       .concat(cargo==='CONDUCTOR' ? [['ACERCAMIENTO','Acercamiento (movilidad del personal)']] : [])
@@ -1299,7 +1303,8 @@ function prSync(){
   if (pr.value !== sel) pr.value = ops[0][0];
   S.prSel = pr.value;
   var v = pr.value, t = '';
-  if (cargo === 'AUXILIAR') t = v === 'Reserva' ? 'Queda en la reserva: se puede asignar a cualquier ruta el día que haga falta.' : 'Auxiliar fijo de la ruta '+v+'.';
+  if (cargo === 'AUXILIAR') t = (v === 'Reserva' ? 'Queda en la reserva: se puede asignar a cualquier ruta el día que haga falta.' : 'Auxiliar fijo de la ruta '+v+'.') +
+    (S.prSinCupo ? ' Solo se muestran rutas con cupo ('+S.prSinCupo+' rutas ya tienen sus AR completos).' : '');
   else if (v === 'ACERCAMIENTO') t = 'Conduce la movilidad del personal: no figura como disponible en la reserva.';
   else if (!v) t = cargo === 'CONDUCTOR' ? 'Sin ruta: queda disponible para reemplazos.' : 'Sin ruta asignada.';
   else t = resp[v] ? 'Ojo: la ruta '+v+' ya tiene responsable ('+resp[v]+'). Si guardas, te pediremos confirmar el cambio.' : 'Será el responsable de la ruta '+v+'.';

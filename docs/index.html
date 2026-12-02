@@ -92,6 +92,20 @@ window.addEventListener('message', function(e){
     else if (navigator.vibrate) navigator.vibrate(pat);
   } catch (x) {}
 });
+/* Notificaciones push (solo APK): el sistema pide el código de este celular para registrarlo como administrador. */
+window.addEventListener('message', function(e){
+  var d = e.data, p = e.ports && e.ports[0];
+  if (!d || d.ar !== 'pushToken' || !p) return;
+  var h = ''; try { h = new URL(e.origin).hostname; } catch (x) {}
+  if (!/(^|\.)googleusercontent\.com$/.test(h)) return;
+  if (!window.TuRutaApp || !window.TuRutaApp.tokenPush) return;   // navegador: no hay push
+  var n = 0;
+  (function intentar(){
+    var t = ''; try { t = window.TuRutaApp.tokenPush(); } catch (x) {}
+    if (t) p.postMessage({ fcm: t });
+    else if (++n < 15) setTimeout(intentar, 2000);   // Firebase puede tardar unos segundos la primera vez
+  })();
+});
 if ('serviceWorker' in navigator) window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
 </script>
 </body>

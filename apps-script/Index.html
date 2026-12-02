@@ -473,6 +473,17 @@ function hhmm(h){ return h ? String(h).slice(0,5) : ''; }
 function fechaLarga(f){ if(!f) return ''; var p=f.split('-'); var d=new Date(+p[0], +p[1]-1, +p[2]); return d.toLocaleDateString('es-PE',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); }
 
 /* ---------- sesión / arranque ---------- */
+/** Notificaciones push (solo APK): la portada le pide a Android el código de este celular y se registra
+ *  en el servidor para que los avisos lleguen aunque la app esté cerrada. En la web no hace nada. */
+function pushApp(){
+  if (window.top === window || S.pushOk || !window.MessageChannel) return;
+  var ch = new MessageChannel();
+  ch.port1.onmessage = function(e){
+    var t = e.data && e.data.fcm; if (!t || !S.sess || S.sess.rol !== 'ADMIN') return;
+    S.fcm = t; S.pushOk = true; call('registrarPush', t).catch(function(){ S.pushOk = false; });
+  };
+  try { window.top.postMessage({ ar: 'pushToken' }, '*', [ch.port2]); } catch(e){}
+}
 function salirLocal(){ cargando(null); clearTimeout(S.timer); S.sess=null; S.panel=null; S.vista=null; S.ruta=null; S.det=null; S.visto=null; guardarSesion(); document.title='TuRuta'; render(); }
 function arrancar(){
   try{ var s=localStorage.getItem('ar_sess'); if(s) S.sess=JSON.parse(s); }catch(e){}
@@ -481,7 +492,7 @@ function arrancar(){
 }
 function iniciarSesionUI(){
   clearTimeout(S.timer); S.ver = null; S.fallas = 0; S.chk = false; S.ultFull = Date.now();
-  if (S.sess.rol === 'ADMIN') { if (!S.panel) cargando('Cargando el panel…'); refrescarPanel(true).then(function(){ cargando(null); }); }
+  if (S.sess.rol === 'ADMIN') { pushApp(); if (!S.panel) cargando('Cargando el panel…'); refrescarPanel(true).then(function(){ cargando(null); }); }
   else if (!S.vista) { cargando('Preparando tu ruta…'); refrescarVista(); }   // se oculta al llegar la ruta (aplicarVista)
   else cargando(null);
   vivoProg((VIVO[S.sess.rol] || VIVO.TRANSPORTE).cada);
@@ -1465,7 +1476,7 @@ document.addEventListener('click', function(ev){
     case 'si': ask.fn(true); break;
     case 'no': ask.fn(false); break;
     case 'cerrar': cerrar(); break;
-    case 'salir': S.tmenu = false; call('logout').catch(function(){}); salirLocal(); break;
+    case 'salir': S.tmenu = false; if (S.fcm) call('quitarPush', S.fcm).catch(function(){}); S.fcm = null; S.pushOk = false; call('logout').catch(function(){}); salirLocal(); break;
     case 'sonido': S.sonido = !S.sonido; cabecera(); if (S.sonido) beep(); break;
     // transportista
     case 'repfil': S.repFil = S.repFil === v ? null : v; pintarRepBox(); break;

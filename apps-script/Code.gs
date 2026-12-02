@@ -494,6 +494,74 @@ function aviso_(fecha, ruta, tipo, texto) {
   const id = a.length ? a[a.length - 1].id + 1 : 1;
   a.push({ id: id, hora: hora_().slice(0, 5), ruta: ruta, tipo: tipo, texto: texto, leido: tipo === 'INFO' });
   setAvisos_(fecha, a);
+  if (tipo !== 'INFO' && fecha === hoy_()) enviarPush_('TuRuta | Ruta ' + ruta, texto);
+}
+
+/* ---------- Notificaciones push a los administradores (Firebase Cloud Messaging, gratuito) ----------
+ * Configuración: en Apps Script > Configuración del proyecto > Propiedades del script, agrega
+ *   FCM_CLAVE = todo el contenido del archivo JSON de la cuenta de servicio de Firebase.
+ * Sin esa propiedad no se envía nada (el sistema funciona igual). Para probar: ejecuta probarPush() en el editor. */
+function pushLista_() { try { return JSON.parse(props_().getProperty('PUSH_TOKENS') || '{}'); } catch (e) { return {}; } }
+function pushGuardar_(l) {
+  const ks = Object.keys(l).sort((a, b) => l[b].t - l[a].t);
+  ks.slice(40).forEach(k => delete l[k]);   // como máximo 40 celulares
+  props_().setProperty('PUSH_TOKENS', JSON.stringify(l));
+}
+/** La APK registra el celular del administrador para recibir avisos con la app cerrada. */
+function registrarPush(token, fcm) {
+  const s = sesion_(token, 'ADMIN');
+  fcm = String(fcm || '');
+  if (fcm.length < 20 || fcm.length > 400) return false;
+  const l = pushLista_(); l[fcm] = { quien: s.codigo, t: Date.now() }; pushGuardar_(l);
+  return true;
+}
+/** Al cerrar sesión ese celular deja de recibir avisos. */
+function quitarPush(token, fcm) {
+  const l = pushLista_(); if (l[fcm]) { delete l[fcm]; pushGuardar_(l); }
+  return true;
+}
+function enviarPush_(titulo, texto) {
+  const clave = props_().getProperty('FCM_CLAVE'); if (!clave) return 0;
+  const l = pushLista_(), ks = Object.keys(l); if (!ks.length) return 0;
+  try {
+    const sa = JSON.parse(clave), at = tokenFcm_(sa);
+    const url = 'https://fcm.googleapis.com/v1/projects/' + sa.project_id + '/messages:send';
+    const rs = UrlFetchApp.fetchAll(ks.map(k => ({
+      url: url, method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { Authorization: 'Bearer ' + at },
+      payload: JSON.stringify({ message: { token: k, data: { titulo: titulo, texto: String(texto).slice(0, 300) }, android: { priority: 'HIGH', ttl: '3600s' } } })
+    })));
+    let ok = 0, borrar = false;
+    rs.forEach((r, i) => {
+      const c = r.getResponseCode();
+      if (c === 200) ok++;
+      else if (c === 404 || /UNREGISTERED|registration-token-not-registered/.test(r.getContentText())) { delete l[ks[i]]; borrar = true; }
+      else console.warn('push ' + c + ': ' + r.getContentText().slice(0, 200));
+    });
+    if (borrar) pushGuardar_(l);
+    return ok;
+  } catch (e) { console.warn('push: ' + e); return 0; }
+}
+/** Token de acceso de Google para Firebase (se firma con la clave de la cuenta de servicio; dura 1 h). */
+function tokenFcm_(sa) {
+  const ch = cache_(), c = ch.get('FCM_AT'); if (c) return c;
+  const ahora = Math.floor(Date.now() / 1000);
+  const b64 = s => Utilities.base64EncodeWebSafe(s).replace(/=+$/, '');
+  const cab = b64(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const cue = b64(JSON.stringify({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/firebase.messaging', aud: 'https://oauth2.googleapis.com/token', iat: ahora, exp: ahora + 3600 }));
+  const firma = b64(Utilities.computeRsaSha256Signature(cab + '.' + cue, sa.private_key));
+  const r = UrlFetchApp.fetch('https://oauth2.googleapis.com/token', { method: 'post', muteHttpExceptions: true,
+    payload: { grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: cab + '.' + cue + '.' + firma } });
+  const at = JSON.parse(r.getContentText()).access_token;
+  if (!at) throw new Error('Firebase no aceptó la clave: ' + r.getContentText().slice(0, 200));
+  ch.put('FCM_AT', at, 3000);
+  return at;
+}
+/** Ejecútala una vez desde el editor: autoriza el envío y manda un aviso de prueba a los celulares registrados. */
+function probarPush() {
+  if (!props_().getProperty('FCM_CLAVE')) { console.log('Falta la propiedad FCM_CLAVE.'); return; }
+  const n = Object.keys(pushLista_()).length;
+  console.log('Celulares registrados: ' + n + ' | enviados: ' + enviarPush_('TuRuta', 'Prueba de notificación: si ves esto, los avisos ya llegan con la app cerrada.'));
 }
 
 /** Todas las rutas del día (estado guardado o por defecto). */

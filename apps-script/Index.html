@@ -123,7 +123,7 @@ html{scrollbar-gutter:stable}
 .tbr{background:#fff;border:1px solid var(--bd);border-left:5px solid var(--tl);border-radius:4px 12px 12px 4px;padding-top:12px;padding-bottom:12px;transition:box-shadow .15s}
 .tbr:hover{box-shadow:0 4px 14px rgba(28,42,51,.08)}
 .tbr.inc{border-left-color:#E5A23A}
-.tcard.inc{border-left:5px solid #E5A23A}.trf,.trf svg{color:#A32D2D}.tfalta{color:#A32D2D;font-weight:600}.trsr{background:#FCEBEB;color:#A32D2D}.tcard .rvch{white-space:nowrap}
+.tcard.inc{border-left:5px solid #E5A23A}.trf,.trf svg{color:#A32D2D}.tfalta{color:#A32D2D;font-weight:600}.trsr{background:#FCEBEB;color:#A32D2D}.tcard .rvch{white-space:nowrap}.tscl{background:#EEEDFE;color:#3C3489}
 .mfil.tsoft.on{background:var(--sb);border-color:var(--sc);box-shadow:inset 0 0 0 1px var(--sc)}.mfil.tsoft.on b,.mfil.tsoft.on small{color:var(--st)}.mfil.tsoft:hover{border-color:var(--sc)}
 .tbc{font-size:18px}
 .req{color:#C62828;font-weight:700}.ferr{color:var(--rj);font-size:12.5px;margin-top:4px;min-height:0}.inerr{border-color:#C62828!important;box-shadow:0 0 0 3px rgba(198,40,40,.12)!important}
@@ -1355,14 +1355,13 @@ function pintarTransportes(){
   var sinR = t.transportes.filter(function(x){ return !x.chofer; }).length;
   // Recuadros que filtran: Rutas (todas), Sin responsable y AR incompletos. Tocar el activo vuelve a mostrar todas.
   // Cada recuadro con su color suave cuando está activo (fondo claro, borde y texto del mismo tono).
-  var SUAVE = { '': ['#E1F5EE','#5DCAA5','#085041'], resp: ['#FCEBEB','#F09595','#791F1F'], ar: ['#FAEEDA','#EF9F27','#633806'] };
+  var SUAVE = { '': ['#E1F5EE','#5DCAA5','#085041'], resp: ['#FCEBEB','#F09595','#791F1F'], ar: ['#FAEEDA','#EF9F27','#633806'], clave: ['#EEEDFE','#AFA9EC','#3C3489'] };
   var tile = function(k, ic, col, n, tx){ var on = (S.filtT||'') === k, s = SUAVE[k];
     return '<button type="button" class="mtile mfil tsoft'+(on?' on':'')+'" style="--sb:'+s[0]+';--sc:'+s[1]+';--st:'+s[2]+'" data-a="filtT" data-v="'+k+'" aria-pressed="'+on+'" title="'+(k ? (on ? 'Toca para ver todas' : 'Ver solo: '+tx) : 'Ver todas las rutas')+'"><span style="color:'+(on?s[2]:col)+'">'+ic+'</span><b>'+n+'</b><small>'+tx+'</small></button>'; };
-  var tileFijo = function(ic, col, n, tx){ return '<div class="mtile"><span style="color:'+col+'">'+ic+'</span><b>'+n+'</b><small>'+tx+'</small></div>'; };
   $('main').innerHTML = '<div class="repw">'+
     '<div class="card psbar"><label for="bt" style="margin-top:0">Buscar</label><div class="psrow"><div class="psin">'+buscador('bt', S.busqT, 'Código, conductor o auxiliar')+'</div>'+
     '<button class="btn p psadd" data-a="nuevot">'+ICM.mas+'Crear código de transporte</button></div></div>'+
-    '<div class="mtiles">'+tile('', ICM.camion22,'#1C2A33',t.transportes.length,'Rutas')+tile('resp', ICM.volante,'#A32D2D',sinR,'Sin responsable')+tile('ar', ICM.gente,'#854F0B',inc,'AR incompletos')+tileFijo(ICM.llave,'#0B6E58',conCl,'Con clave')+'</div>'+
+    '<div class="mtiles">'+tile('', ICM.camion22,'#1C2A33',t.transportes.length,'Rutas')+tile('resp', ICM.volante,'#A32D2D',sinR,'Sin responsable')+tile('ar', ICM.gente,'#854F0B',inc,'AR incompletos')+tile('clave', ICM.llave,'#534AB7',t.transportes.length-conCl,'Sin clave')+'</div>'+
     '<div id="tbT"></div>'+
     '<div class="card" style="max-width:760px;margin:14px auto 0"><h3 style="font-size:16px;display:flex;gap:8px;align-items:center">'+ICM.escudo+'Administradores</h3><p class="muted">Sus claves también se ven en la hoja Accesos del Sheet.</p>'+
     t.admins.map(function(a){ return '<div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0"><b>'+esc(a)+'</b><button class="ibtn sm" style="color:#854F0B" data-a="clave" data-r="'+esc(a)+'" title="Restablecer clave" aria-label="Restablecer clave de '+esc(a)+'">'+ICM.llave+'</button></div>'; }).join('')+'</div></div>';
@@ -1372,11 +1371,11 @@ function tablaTransportes(){
   if (!$('tbT') || !S.transp) return;
   var t = S.transp, q = norm(S.busqT||'').split(/\s+/).filter(Boolean);
   var fT = S.filtT || '';
-  var l = t.transportes.filter(function(x){ return !fT || (fT === 'resp' ? !x.chofer : x.ar.length < x.req); }).filter(function(x){ var n = norm(x.ruta+' '+x.choferNombre+' '+x.ar.map(function(a){ return a.nombre; }).join(' ')); return q.every(function(w){ return n.indexOf(w)>=0; }); });
+  var l = t.transportes.filter(function(x){ return !fT || (fT === 'resp' ? !x.chofer : fT === 'clave' ? !x.clave : x.ar.length < x.req); }).filter(function(x){ var n = norm(x.ruta+' '+x.choferNombre+' '+x.ar.map(function(a){ return a.nombre; }).join(' ')); return q.every(function(w){ return n.indexOf(w)>=0; }); });
   var ini = function(n){ return String(n||'').split(/\s+/).filter(Boolean).slice(0,2).map(function(w){ return w.charAt(0); }).join(''); };
-  var arCh = function(x, sinChip){ return '<span class="rvch '+(x.ar.length < x.req ? 'rvo' : 'rgr')+'">'+ICM.genteS+x.ar.length+'/'+x.req+' AR</span>'+(x.chofer || sinChip ? '' : '<span class="rvch trsr">Sin resp.</span>'); };
+  var arCh = function(x, sinChip){ return '<span class="rvch '+(x.ar.length < x.req ? 'rvo' : 'rgr')+'">'+ICM.genteS+x.ar.length+'/'+x.req+' AR</span>'+(x.chofer || sinChip ? '' : '<span class="rvch trsr">Sin resp.</span>')+(x.clave ? '' : '<span class="rvch tscl">Sin clave</span>'); };
   var resp = function(x, tag){ return x.chofer ? '<'+tag+'>'+esc(x.choferNombre)+'</'+tag+'>' : '<span class="tfalta">Falta responsable</span>'; };
-  var falta = function(x){ return !x.chofer || x.ar.length < x.req; };
+  var falta = function(x){ return !x.chofer || !x.clave || x.ar.length < x.req; };
   var acc = function(x, txt){   // txt: en la tabla de escritorio los botones llevan nombre; en celular solo el ícono
     var b = function(cls, st, accion, tit, ic, nom){ return '<button class="ibtn '+(txt?'lbl '+cls:'sm')+'"'+(st?' style="color:'+st+'"':'')+' data-a="'+accion+'" data-r="'+esc(x.ruta)+'" title="'+tit+'" aria-label="'+tit+' '+esc(x.ruta)+'">'+ic+(txt?'<span>'+nom+'</span>':'')+'</button>'; };
     return '<div class="psacc" style="flex-direction:row">'+b('', '', 'editt', 'Editar', ICM.lapiz, 'Editar')+b('lam', '#854F0B', 'clave', 'Restablecer clave', ICM.llave, 'Clave')+b('lrj', '#C62828', 'elit', 'Eliminar', ICM.papelera, 'Eliminar')+'</div>'; };
@@ -1384,7 +1383,7 @@ function tablaTransportes(){
   var ars = function(x){ var h = x.ar.map(function(a){ return '<div class="tar"><span class="rvav" style="width:28px;height:28px;font-size:11px">'+esc(ini(a.nombre))+'</span><span>'+esc(a.nombre)+'</span></div>'; }).join('');
     for (var k = x.ar.length; k < x.req; k++) h += '<div class="tar" style="color:#A32D2D"><span class="rvav" style="width:28px;height:28px;background:#fff;border:1px dashed #C62828;color:#C62828">+</span><span>Falta 1 AR fijo</span></div>';
     return h || '<div class="tar muted">Sin auxiliares</div>'; };
-  $('tbT').innerHTML = !l.length ? '<div class="card muted">'+(fT && !q.length ? (fT === 'resp' ? 'Todas las rutas tienen responsable.' : 'Todas las rutas tienen sus AR completos.') : 'Nadie coincide.')+'</div>' :
+  $('tbT').innerHTML = !l.length ? '<div class="card muted">'+(fT && !q.length ? (fT === 'resp' ? 'Todas las rutas tienen responsable.' : fT === 'clave' ? 'Todas las rutas tienen clave activa.' : 'Todas las rutas tienen sus AR completos.') : 'Nadie coincide.')+'</div>' :
     '<div class="pscards tcards">'+l.map(function(x){ return '<div class="card tcard'+(falta(x)?' inc':'')+'"><div class="rch" style="padding:0"><span class="rcod">'+esc(x.ruta)+'</span>'+arCh(x, true)+'<span style="margin-left:auto">'+acc(x)+'</span></div>'+
       '<div class="rcres'+(x.chofer?'':' trf')+'">'+ICM.volante+resp(x,'b')+'</div><div style="margin-top:6px">'+ars(x)+'</div></div>'; }).join('')+'</div>'+
     '<div class="psdesk tbloq"><div class="tbh"><span>CÓDIGO</span><span>RESPONSABLE</span><span>AUXILIARES FIJOS</span><span>AR</span><span></span></div>'+

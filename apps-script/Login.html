@@ -44,6 +44,11 @@
  .lg-brand{min-height:44vh;display:flex;flex-direction:column;justify-content:flex-end;box-sizing:border-box}
  .lg-bi{width:100%;max-width:420px}
 }
+/* Celulares: la cabecera solo ocupa lo que necesita, así el formulario sube y no queda espacio vacío arriba */
+@media(max-width:600px) and (orientation:portrait){
+ .lg-brand{min-height:30vh;padding:22px 22px 66px}
+ .lg-main{padding-bottom:20px}
+}
 /* Tablet horizontal y PC: pantalla dividida (marca a la izquierda, formulario a la derecha) */
 @media(min-width:860px) and (orientation:landscape){
  .lg{flex-direction:row}

@@ -124,6 +124,7 @@ html{scrollbar-gutter:stable}
 .tbr:hover{box-shadow:0 4px 14px rgba(28,42,51,.08)}
 .tbr.inc{border-left-color:#E5A23A}
 .tcard.inc{border-left:5px solid #E5A23A}.trf,.trf svg{color:#A32D2D}.tfalta{color:#A32D2D;font-weight:600}.trsr{background:#FCEBEB;color:#A32D2D}.tcard .rvch{white-space:nowrap}
+.mfil.tsoft.on{background:var(--sb);border-color:var(--sc);box-shadow:inset 0 0 0 1px var(--sc)}.mfil.tsoft.on b,.mfil.tsoft.on small{color:var(--st)}.mfil.tsoft:hover{border-color:var(--sc)}
 .tbc{font-size:18px}
 .req{color:#C62828;font-weight:700}.ferr{color:var(--rj);font-size:12.5px;margin-top:4px;min-height:0}.inerr{border-color:#C62828!important;box-shadow:0 0 0 3px rgba(198,40,40,.12)!important}
 .spin{width:15px;height:15px;border:2px solid rgba(14,23,29,.25);border-top-color:#0E171D;border-radius:50%;display:inline-block;animation:sp .7s linear infinite;margin-right:7px;vertical-align:-2px}@keyframes sp{to{transform:rotate(360deg)}}
@@ -1353,8 +1354,10 @@ function pintarTransportes(){
   var inc = t.transportes.filter(function(x){ return x.ar.length < x.req; }).length, conCl = t.transportes.filter(function(x){ return x.clave; }).length;
   var sinR = t.transportes.filter(function(x){ return !x.chofer; }).length;
   // Recuadros que filtran: Rutas (todas), Sin responsable y AR incompletos. Tocar el activo vuelve a mostrar todas.
-  var tile = function(k, ic, col, n, tx){ var on = (S.filtT||'') === k;
-    return '<button type="button" class="mtile mfil'+(on?' on':'')+'" data-a="filtT" data-v="'+k+'" aria-pressed="'+on+'" title="'+(k ? (on ? 'Toca para ver todas' : 'Ver solo: '+tx) : 'Ver todas las rutas')+'"><span style="color:'+(on?'#fff':col)+'">'+ic+'</span><b>'+n+'</b><small>'+tx+'</small></button>'; };
+  // Cada recuadro con su color suave cuando está activo (fondo claro, borde y texto del mismo tono).
+  var SUAVE = { '': ['#E1F5EE','#5DCAA5','#085041'], resp: ['#FCEBEB','#F09595','#791F1F'], ar: ['#FAEEDA','#EF9F27','#633806'] };
+  var tile = function(k, ic, col, n, tx){ var on = (S.filtT||'') === k, s = SUAVE[k];
+    return '<button type="button" class="mtile mfil tsoft'+(on?' on':'')+'" style="--sb:'+s[0]+';--sc:'+s[1]+';--st:'+s[2]+'" data-a="filtT" data-v="'+k+'" aria-pressed="'+on+'" title="'+(k ? (on ? 'Toca para ver todas' : 'Ver solo: '+tx) : 'Ver todas las rutas')+'"><span style="color:'+(on?s[2]:col)+'">'+ic+'</span><b>'+n+'</b><small>'+tx+'</small></button>'; };
   var tileFijo = function(ic, col, n, tx){ return '<div class="mtile"><span style="color:'+col+'">'+ic+'</span><b>'+n+'</b><small>'+tx+'</small></div>'; };
   $('main').innerHTML = '<div class="repw">'+
     '<div class="card psbar"><label for="bt" style="margin-top:0">Buscar</label><div class="psrow"><div class="psin">'+buscador('bt', S.busqT, 'Código, conductor o auxiliar')+'</div>'+
